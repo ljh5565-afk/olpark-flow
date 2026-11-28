@@ -364,7 +364,7 @@
      */
     const SCENARIOS = {
       realtime: {
-        modeName: '실시간 공공데이터 모드 (평일·여유)',
+        modeName: '실시간 모드 (비수기·여유)',
         stripClass: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
         stripText: '데모 시나리오 데이터 · 비수기 정상 흐름 (실제 API 스키마 기반)',
         defaultDayIdx: 0,
@@ -402,7 +402,7 @@
               { h: 11, v: 42, l: 2, note: '점심 전 일반 방문객 보통 수준' },
               { h: 12, v: 44, l: 2, note: '인근 직장인·나들이객 보통 흐름' },
               { h: 13, v: 45, l: 2, note: '오후 전시·산책 방문 보통' },
-              { h: 14, v: 47, l: 2, note: '평일 중 소폭 피크이나 주차 충분' },
+              { h: 14, v: 47, l: 2, note: '당일 소폭 피크이나 주차 충분' },
               { h: 15, v: 43, l: 2, note: '여유로운 진입 가능' },
               { h: 16, v: 37, l: 1, note: '오후 후반 분산 시작' },
               { h: 17, v: 33, l: 1, note: '저녁 강습 회원 유입 전 여유' },
@@ -1475,7 +1475,7 @@
             : '✅ 수영장·스포츠센터 정기 휴관 없음 · 정상 운영',
           noticeBody: isBusy
             ? `정기 회원 등록 차량도 토요일 11시 이후 대형공연 차량과 동2문 진입로가 겹쳐 극심한 정체가 예상됩니다. ${DATE_CTX.t('D2N')} 전기설비 점검 부분 휴관 원문 공지도 함께 확인하세요.`
-            : `평일 기준 주차장 점유율이 낮아 강습·자유수영 방문이 쾌적합니다. ${DATE_CTX.t('NEXTMON')}월 신규 회원 추첨 접수 공지를 캘린더 탭에서 확인하세요.`,
+            : `비수기 기준 주차장 점유율이 낮아 강습·자유수영 방문이 쾌적합니다. ${DATE_CTX.t('NEXTMON')}월 신규 회원 추첨 접수 공지를 캘린더 탭에서 확인하세요.`,
           tips: [
             isBusy ? '10시 이후 방문 시 자가용 대신 올림픽공원역 3번 출구 도보(7분) 추천' : '수영장 전용 구역 및 동2문 인근 주차장 이용 원활',
             '일일 자유수영은 수용 인원 마감 전 현장 키오스크 발권 필요',
@@ -1937,7 +1937,7 @@
           reasons.push(`고혼잡(${getLevelMeta(day.level).label}) +2`);
         } else if (!isHighCongestion && !faq.highCongestionBoost && faq.purposeTags.includes(pId)) {
           score += 1;
-          reasons.push('평일 기본 이용 +1');
+          reasons.push('비수기 기본 이용 +1');
         }
 
         return {
