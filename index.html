@@ -1,0 +1,2102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>올팍 플로우(OlPark Flow) — 올림픽공원 스마트 혼잡 예측 & 방문 가이드</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              900: '#0B1F3A',
+              800: '#13315C',
+              700: '#1D4ED8',
+              600: '#2563EB',
+              50: '#EFF6FF',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 커스텀 스크롤바 및 부드러운 전환 효과 */
+    html, body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.24s ease-out forwards;
+    }
+    /* 색각 이상자 접근성을 위한 패턴 보조 */
+    .bar-pattern-4 {
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.22),
+        rgba(255, 255, 255, 0.22) 4px,
+        transparent 4px,
+        transparent 8px
+      );
+    }
+    .bar-pattern-3 {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.18),
+        rgba(255, 255, 255, 0.18) 3px,
+        transparent 3px,
+        transparent 7px
+      );
+    }
+  </style>
+</head>
+<body class="bg-slate-200/80 text-slate-900 min-h-screen flex items-center justify-center md:py-5 md:px-4">
+
+  <!-- ===================================================================== -->
+  <!-- PWA 모바일 우선 앱 프레임 (모바일: 전체화면 / 데스크톱: 중앙 세련된 앱 셸) -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="w-full max-w-[460px] h-[100dvh] md:h-[880px] md:max-h-[94vh] bg-slate-50 md:rounded-[28px] md:shadow-2xl md:border md:border-slate-300/80 flex flex-col overflow-hidden relative">
+
+    <!-- =================================================================== -->
+    <!-- 상단 고정 헤더 + 심사 시연용 시뮬레이션 토글 바                         -->
+    <!-- =================================================================== -->
+    <header class="shrink-0 bg-white border-b border-slate-200 z-30">
+      <!-- 브랜드 헤더 -->
+      <div class="px-4 pt-3 pb-2 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-900 to-blue-600 flex items-center justify-center shadow-sm text-white shrink-0">
+            <!-- 올팍 플로우 심볼 SVG -->
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M8 14s1.5-4 4-4 4 4 4 4"></path>
+              <circle cx="12" cy="8" r="1.5" fill="currentColor"></circle>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-[16px] font-extrabold tracking-tight text-brand-900 leading-none">올팍 플로우</h1>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">PWA</span>
+            </div>
+            <p class="text-[11px] text-slate-500 font-medium mt-0.5">올림픽공원 혼잡 예측 · 스마트 방문 가이드</p>
+          </div>
+        </div>
+
+        <!-- 현재 선택 목적 빠른 표시 칩 -->
+        <button onclick="switchTab('purpose')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 transition text-[11px] font-semibold text-slate-700 border border-slate-200/80" title="방문 목적 변경">
+          <span id="header-purpose-icon">🎵</span>
+          <span id="header-purpose-label">공연 관람</span>
+          <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+
+      <!-- 심사 시연용 시뮬레이션 모드 토글 바 -->
+      <div id="mode-bar" class="px-3.5 pb-2.5 pt-1 transition-colors duration-300">
+        <div class="bg-slate-100 p-1 rounded-2xl border border-slate-200/90 grid grid-cols-2 gap-1" role="tablist" aria-label="심사 시연 모드 전환">
+          <button
+            id="btn-mode-realtime"
+            onclick="setSimulationMode('realtime')"
+            class="py-2 px-2 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <span class="truncate">실시간 모드 (평일·여유)</span>
+          </button>
+          <button
+            id="btn-mode-simulation"
+            onclick="setSimulationMode('simulation')"
+            class="py-2 px-2 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0 animate-pulse"></span>
+            <span class="truncate">시뮬레이션 (주말 다중공연+비)</span>
+          </button>
+        </div>
+        <!-- 모드 안내 미니 스트립 -->
+        <div id="mode-status-strip" class="mt-1.5 px-2.5 py-1 rounded-xl text-[10.5px] font-medium flex items-center justify-between gap-2">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- 메인 스크롤 컨텐츠 영역 (5개 화면 + 하단 데이터 투명성 푸터)           -->
+    <!-- =================================================================== -->
+    <main id="main-scroll" class="flex-1 overflow-y-auto px-4 pt-3.5 pb-6 space-y-4 scroll-smooth">
+      <!-- 동적 탭 화면 렌더링 컨테이너 -->
+      <div id="screen-container" class="space-y-4"></div>
+
+      <!-- ================================================================= -->
+      <!-- 하단 공통 데이터 투명성 푸터 (Data Transparency Footer)            -->
+      <!-- ================================================================= -->
+      <footer class="mt-6 pt-4 border-t border-slate-200/90 pb-2">
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-brand-900 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              공공데이터 출처 · 갱신 투명성 배지
+            </span>
+            <button onclick="openArchModal()" class="text-[10.5px] font-semibold text-blue-600 hover:underline">아키텍처 보기</button>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              GitHub Actions + Cloudflare Pages 무중단 Zero-Cost(0원) 아키텍처
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-semibold">
+              최종 API 동기화: 2026-11-28 06:00 KST
+            </span>
+          </div>
+
+          <div class="text-[10.5px] text-slate-500 leading-relaxed space-y-1">
+            <p><strong class="text-slate-700">한국체육산업개발(주) 개방 5종:</strong> 올림픽공원 차량입출차·공연·날씨 연계, 공연정보, 대관정보, 올림픽수영장/스포츠센터 정보, 자주 묻는 질문(CSV)</p>
+            <p><strong class="text-slate-700">타 기관 연계 2종:</strong> 기상청 단기예보((구)_동네예보), 서울특별시 지하철 실시간 도착정보</p>
+          </div>
+
+          <p class="text-[10px] text-slate-400 pt-1 border-t border-slate-100">
+            ※ 본 프로토타입은 한국체육산업개발(주) 「2026년도 공공데이터 활용 경진대회」 심사 시연용으로 제작되었으며, 예측 등급은 과거 유사 조건 기반 참고 지표입니다.
+          </p>
+        </div>
+      </footer>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- 하단 고정 5개 탭 네비게이션 바                                         -->
+    <!-- =================================================================== -->
+    <nav class="shrink-0 bg-white border-t border-slate-200 px-1.5 py-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] z-30 shadow-[0_-4px_14px_rgba(15,23,42,0.04)]" aria-label="하단 주 메뉴">
+      <div class="grid grid-cols-5 gap-1">
+        <button data-tab="home" onclick="switchTab('home')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-all">
+          <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+          <span class="text-[10.5px] font-bold">홈 신호등</span>
+        </button>
+
+        <button data-tab="purpose" onclick="switchTab('purpose')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-all">
+          <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <span class="text-[10.5px] font-bold">목적 가이드</span>
+        </button>
+
+        <button data-tab="timeline" onclick="switchTab('timeline')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-all">
+          <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7" rx="1"/><rect x="12" y="6" width="3" height="11" rx="1"/><rect x="17" y="13" width="3" height="4" rx="1"/></svg>
+          <span class="text-[10.5px] font-bold">시간·이동</span>
+        </button>
+
+        <button data-tab="calendar" onclick="switchTab('calendar')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-all relative">
+          <span id="nav-calendar-dot" class="hidden absolute top-1 right-2.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
+          <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span class="text-[10.5px] font-bold">행사·공지</span>
+        </button>
+
+        <button data-tab="faq" onclick="switchTab('faq')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-all">
+          <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span class="text-[10.5px] font-bold">맞춤 FAQ</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- 토스트 알림 컨테이너 (alert() 절대 미사용)                             -->
+    <!-- =================================================================== -->
+    <div id="toast-box" class="pointer-events-none absolute top-[128px] left-4 right-4 z-50 flex justify-center transition-all duration-300 opacity-0 -translate-y-2">
+      <div id="toast-content" class="bg-slate-900/95 text-white text-[12px] font-medium px-3.5 py-2.5 rounded-2xl shadow-lg border border-slate-700/80 max-w-full flex items-center gap-2">
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 범용 모달 (지도 딥링크/원문 링크/아키텍처 상세용 — alert/confirm 대체)  -->
+    <!-- =================================================================== -->
+    <div id="modal-overlay" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-[2px] z-50 flex items-end md:items-center justify-center p-3">
+      <div id="modal-card" class="w-full max-w-[420px] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-fade-up">
+        <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-center justify-between">
+          <h3 id="modal-title" class="text-[15px] font-extrabold text-brand-900"></h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600" aria-label="닫기">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div id="modal-body" class="p-5 text-[13px] text-slate-700 space-y-3 max-h-[65vh] overflow-y-auto"></div>
+        <div id="modal-footer" class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 애플리케이션 데이터 & 상태 관리 스크립트                                -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. 색각 이상자 배려 4단계 혼잡 등급 메타데이터 (색상 + 아이콘 + 텍스트 병기)
+     * =========================================================================
+     */
+    const CONGESTION_META = {
+      1: {
+        level: 1,
+        label: '여유',
+        en: 'LOW',
+        desc: '주차·진입 원활 (권장 방문 구간)',
+        bg: 'bg-emerald-50',
+        border: 'border-emerald-300',
+        text: 'text-emerald-800',
+        solidBg: 'bg-emerald-500',
+        barClass: 'bg-emerald-500',
+        ring: 'ring-emerald-400',
+        icon: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`,
+        miniIcon: '●'
+      },
+      2: {
+        level: 2,
+        label: '보통',
+        en: 'MODERATE',
+        desc: '일반적인 공원 이용 수준',
+        bg: 'bg-blue-50',
+        border: 'border-blue-300',
+        text: 'text-blue-800',
+        solidBg: 'bg-blue-600',
+        barClass: 'bg-blue-500',
+        ring: 'ring-blue-400',
+        icon: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`,
+        miniIcon: '◆'
+      },
+      3: {
+        level: 3,
+        label: '혼잡',
+        en: 'BUSY',
+        desc: '여유 시간 확보 또는 대중교통 권장',
+        bg: 'bg-amber-50',
+        border: 'border-amber-400',
+        text: 'text-amber-900',
+        solidBg: 'bg-amber-500',
+        barClass: 'bg-amber-500 bar-pattern-3',
+        ring: 'ring-amber-400',
+        icon: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+        miniIcon: '▲'
+      },
+      4: {
+        level: 4,
+        label: '매우 혼잡',
+        en: 'VERY BUSY',
+        desc: '대중교통 강력 권장 · 출입문 정체 및 주차통제 주의',
+        bg: 'bg-rose-50',
+        border: 'border-rose-400',
+        text: 'text-rose-900',
+        solidBg: 'bg-rose-600',
+        barClass: 'bg-rose-600 bar-pattern-4',
+        ring: 'ring-rose-500',
+        icon: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+        miniIcon: '■'
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 2. 방문 목적 (4대 페르소나) 정의
+     * =========================================================================
+     */
+    const PURPOSES = {
+      concert: {
+        id: 'concert',
+        name: '공연 관람',
+        icon: '🎵',
+        shortDesc: 'KSPO DOME·핸드볼·올림픽홀',
+        faqTag: 'concert',
+        recommendStation: '올림픽공원역 (5·9호선 3번 출구)',
+      },
+      sports: {
+        id: 'sports',
+        name: '수영·스포츠센터',
+        icon: '🏊',
+        shortDesc: '수영장·헬스·강습 회원',
+        faqTag: 'sports',
+        recommendStation: '올림픽공원역 (5·9호선 3번 출구 도보 7분)',
+      },
+      park: {
+        id: 'park',
+        name: '공원 나들이',
+        icon: '🌳',
+        shortDesc: '산책·가족 피크닉·소마미술관',
+        faqTag: 'park',
+        recommendStation: '몽촌토성역 (8호선 1번) / 한성백제역 (9호선 2번)',
+      },
+      misa: {
+        id: 'misa',
+        name: '미사경정공원',
+        icon: '🚤',
+        shortDesc: '자전거·산책·경정장 이용',
+        faqTag: 'misa',
+        recommendStation: '미사역 (5호선 8번 출구) 연계 버스',
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 3. 시나리오별 통합 데이터셋 (실시간 평일 모드 vs 주말 다중공연+우천 시뮬레이션)
+     * =========================================================================
+     */
+    const SCENARIOS = {
+      realtime: {
+        modeName: '실시간 공공데이터 모드 (평일·여유)',
+        stripClass: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+        stripText: '실시간 API 배치 연동 중 · 평일 비수기 정상 흐름',
+        defaultDayIdx: 0,
+        defaultHour: 14,
+        days: [
+          {
+            label: '오늘 (목)',
+            date: '11.26',
+            dayType: '평일',
+            level: 1,
+            rawLevel: 1,
+            conservativeApplied: false,
+            peakText: '14~16시 보통 미만',
+            scoreIndex: 31,
+            formula: {
+              B: { label: '평일 기본(B)', val: '1.00' },
+              alpha: { label: '3등급 소형 1건(α)', val: '1.08' },
+              beta: { label: '맑음 기상(β)', val: '0.96' },
+              result: '백분위 31% (하위 40% 미만)'
+            },
+            basisText: '평일(목) + 3등급 소형 전시 1건 + 맑음(강수 10%) 기준',
+            weather: { sky: '맑음', temp: '11°C', pop: '10%', pty: '강수 없음', icon: '☀️', grid: '올림픽공원 격자(X:62, Y:126)' },
+            collision: {
+              active: false,
+              count: 1,
+              title: '다중행사 충돌 없음 · 정상 흐름',
+              detail: '오늘 올림픽공원 내 대형 아레나 공연 및 행사 중첩이 없습니다. 전 출입문 주차 진입이 원활할 것으로 예측됩니다.'
+            },
+            hourly: [
+              { h: 6, v: 18, l: 1, note: '새벽 수영·조깅 이용객 위주 매우 한산' },
+              { h: 7, v: 24, l: 1, note: '오전 강습 회원 진입, 주차 여유' },
+              { h: 8, v: 29, l: 1, note: '생활체육 이용객 분산 유입' },
+              { h: 9, v: 35, l: 1, note: '스포츠센터·공원 산책 원활' },
+              { h: 10, v: 38, l: 1, note: '소마미술관·전시 관람객 소폭 유입' },
+              { h: 11, v: 42, l: 2, note: '점심 전 일반 방문객 보통 수준' },
+              { h: 12, v: 44, l: 2, note: '인근 직장인·나들이객 보통 흐름' },
+              { h: 13, v: 45, l: 2, note: '오후 전시·산책 방문 보통' },
+              { h: 14, v: 47, l: 2, note: '평일 중 소폭 피크이나 주차 충분' },
+              { h: 15, v: 43, l: 2, note: '여유로운 진입 가능' },
+              { h: 16, v: 37, l: 1, note: '오후 후반 분산 시작' },
+              { h: 17, v: 33, l: 1, note: '저녁 강습 회원 유입 전 여유' },
+              { h: 18, v: 39, l: 1, note: '퇴근 후 수영·헬스 이용객 소폭 증가' },
+              { h: 19, v: 36, l: 1, note: '야간 산책 및 스포츠센터 이용 원활' },
+              { h: 20, v: 28, l: 1, note: '전 구역 주차 매우 여유' },
+              { h: 21, v: 21, l: 1, note: '출차 위주 원활' },
+              { h: 22, v: 15, l: 1, note: '야간 운영 마감 구간 한산' }
+            ]
+          },
+          {
+            label: '내일 (금)',
+            date: '11.27',
+            dayType: '평일(금)',
+            level: 2,
+            rawLevel: 2,
+            conservativeApplied: false,
+            peakText: '17~19시 보통~혼잡',
+            scoreIndex: 56,
+            formula: {
+              B: { label: '금요일 기본(B)', val: '1.12' },
+              alpha: { label: '2등급 중형 1건(α)', val: '1.28' },
+              beta: { label: '구름많음(β)', val: '1.00' },
+              result: '백분위 56% (40~70% 구간)'
+            },
+            basisText: '금요일 + 올림픽홀(2등급) 저녁 공연 1건 + 구름많음 기준',
+            weather: { sky: '구름많음', temp: '10°C', pop: '20%', pty: '강수 없음', icon: '⛅', grid: '올림픽공원 격자(X:62, Y:126)' },
+            collision: {
+              active: false,
+              count: 1,
+              title: '단독 행사 예정 (중첩 없음)',
+              detail: '올림픽홀(2등급 중형 홀) 저녁 공연 1건이 예정되어 있습니다. 17시 이후 동2문 진입 차량이 다소 늘어날 수 있습니다.'
+            },
+            hourly: [
+              { h: 6, v: 20, l: 1, note: '이른 아침 여유' },
+              { h: 7, v: 26, l: 1, note: '수영장 오전 회원 원활' },
+              { h: 8, v: 32, l: 1, note: '오전 방문 여유' },
+              { h: 9, v: 37, l: 1, note: '오전 공원·시설 원활' },
+              { h: 10, v: 42, l: 2, note: '금요일 오전 보통 흐름' },
+              { h: 11, v: 46, l: 2, note: '보통 수준 유지' },
+              { h: 12, v: 49, l: 2, note: '점심 시간대 보통' },
+              { h: 13, v: 52, l: 2, note: '오후 방문객 점진 증가' },
+              { h: 14, v: 54, l: 2, note: '일반 나들이객 보통' },
+              { h: 15, v: 58, l: 2, note: '저녁 공연 사전 도착 시작' },
+              { h: 16, v: 64, l: 2, note: '공연 2시간 전 진입 증가' },
+              { h: 17, v: 73, l: 3, note: '올림픽홀 공연 진입 + 퇴근 차량 집중' },
+              { h: 18, v: 76, l: 3, note: '공연 시작 직전 동2문 부근 혼잡' },
+              { h: 19, v: 58, l: 2, note: '공연 시작 후 진입 완화' },
+              { h: 20, v: 44, l: 2, note: '종료 전 안정 흐름' },
+              { h: 21, v: 62, l: 2, note: '공연 종료 출차 소폭 증가' },
+              { h: 22, v: 28, l: 1, note: '심야 한산' }
+            ]
+          },
+          {
+            label: '이번 주말 (토)',
+            date: '11.28',
+            dayType: '주말',
+            level: 3,
+            rawLevel: 2,
+            conservativeApplied: true,
+            peakText: '13~17시 혼잡 주의',
+            scoreIndex: 74,
+            formula: {
+              B: { label: '토요일 기본(B)', val: '1.38' },
+              alpha: { label: '2등급 중형 1건(α)', val: '1.30' },
+              beta: { label: '흐림(β)', val: '1.02' },
+              result: '백분위 74% (보수적 상향 반영)'
+            },
+            basisText: '토요일 + SK핸드볼경기장(2등급) + 주말 나들이객 증가 기준',
+            weather: { sky: '흐림', temp: '9°C', pop: '30%', pty: '강수 없음', icon: '☁️', grid: '올림픽공원 격자(X:62, Y:126)' },
+            collision: {
+              active: false,
+              count: 1,
+              title: '주말 나들이 + 중형 행사 1건 주의',
+              detail: '주말 가족 나들이 차량과 SK핸드볼경기장(2등급) 방문객이 오후 시간대 겹칠 수 있습니다.'
+            },
+            hourly: [
+              { h: 6, v: 22, l: 1, note: '주말 이른 아침 여유' },
+              { h: 7, v: 28, l: 1, note: '자유수영·조깅 원활' },
+              { h: 8, v: 36, l: 1, note: '오전 초반 쾌적' },
+              { h: 9, v: 48, l: 2, note: '주말 가족 단위 유입 시작' },
+              { h: 10, v: 58, l: 2, note: '남2문·북2문 유입 증가' },
+              { h: 11, v: 66, l: 2, note: '오전 후반 보통 상위' },
+              { h: 12, v: 74, l: 3, note: '점심·오후 행사 진입 혼잡 시작' },
+              { h: 13, v: 81, l: 3, note: '주말 피크 + 행사 관람객 집중' },
+              { h: 14, v: 84, l: 3, note: '주요 주차장 80% 이상 점유 예상' },
+              { h: 15, v: 79, l: 3, note: '오후 혼잡 지속, 대중교통 권장' },
+              { h: 16, v: 72, l: 3, note: '서서히 분산되나 진입 대기 발생' },
+              { h: 17, v: 63, l: 2, note: '출차 증가하며 보통 전환' },
+              { h: 18, v: 52, l: 2, note: '저녁 보통 흐름' },
+              { h: 19, v: 41, l: 2, note: '야간 안정화' },
+              { h: 20, v: 32, l: 1, note: '주차 여유' },
+              { h: 21, v: 24, l: 1, note: '한산' },
+              { h: 22, v: 18, l: 1, note: '마감 구간 여유' }
+            ]
+          }
+        ],
+        events: [
+          {
+            id: 'e-r1',
+            type: 'concert',
+            typeLabel: '공연정보',
+            title: '2026 가을 실내악 정기연주회 <올림픽 파크 앙상블>',
+            venue: 'K-아트홀',
+            grade: 3,
+            gradeLabel: '3등급 소형·전시',
+            dateRange: '2026.11.26 (목) 19:30',
+            url: 'https://www.ksponco.or.kr/olympicpark',
+            station: '올림픽공원역 3번 출구'
+          },
+          {
+            id: 'e-r2',
+            type: 'rental',
+            typeLabel: '대관정보',
+            title: '소마미술관 하반기 기획전시 연계 학술 세미나',
+            venue: '소마미술관 세미나실',
+            grade: 3,
+            gradeLabel: '3등급 소형·전시',
+            dateRange: '2026.11.26 (목) 14:00 ~ 17:00',
+            url: 'https://www.ksponco.or.kr/olympicpark',
+            station: '몽촌토성역 1번 출구'
+          }
+        ],
+        sportsNotices: [
+          {
+            id: 'sn-r1',
+            facility: '올림픽수영장',
+            tag: '운영/강습',
+            tagClass: 'bg-blue-50 text-blue-800 border-blue-200',
+            rawTitle: '[올림픽수영장] 2026년 12월 신규 회원 온라인 추첨 접수 일정 안내',
+            date: '2026.11.24',
+            url: 'https://www.ksponco.or.kr/olympicpark',
+            matchedKeyword: '접수, 추첨'
+          },
+          {
+            id: 'sn-r2',
+            facility: '올림픽공원 스포츠센터',
+            tag: '운영/강습',
+            tagClass: 'bg-blue-50 text-blue-800 border-blue-200',
+            rawTitle: '[스포츠센터] 동절기 헬스장·일일입장 운영시간 변경 안내',
+            date: '2026.11.22',
+            url: 'https://www.ksponco.or.kr/olympicpark',
+            matchedKeyword: '시간변경, 일일입장'
+          }
+        ],
+        subwayArrivals: [
+          { station: '올림픽공원역', lines: '5호선 · 9호선', exit: '3번 출구 (KSPO DOME·수영장)', trains: [
+            { dir: '9호선 급행 (중앙보훈병원행)', msg: '3분 후 도착 · 여유' },
+            { dir: '5호선 (마천행)', msg: '5분 후 도착 · 여유' }
+          ]},
+          { station: '몽촌토성역', lines: '8호선', exit: '1번 출구 (평화의 광장·소마미술관)', trains: [
+            { dir: '8호선 (모란행)', msg: '2분 후 도착 · 여유' },
+            { dir: '8호선 (별내행)', msg: '6분 후 도착 · 여유' }
+          ]},
+          { station: '한성백제역', lines: '9호선', exit: '2번 출구 (남2문·나홀로나무)', trains: [
+            { dir: '9호선 일반 (중앙보훈병원행)', msg: '4분 후 도착 · 여유' }
+          ]}
+        ]
+      },
+
+      simulation: {
+        modeName: '시뮬레이션 모드 (주말 다중공연 KSPO DOME+핸드볼 + 우천)',
+        stripClass: 'bg-rose-50 text-rose-900 border border-rose-300',
+        stripText: '시뮬레이션 검증 중 · 1등급+2등급+대관 3건 중첩 & 우천 경보',
+        defaultDayIdx: 2,
+        defaultHour: 16,
+        days: [
+          {
+            label: '오늘 (목)',
+            date: '11.26',
+            dayType: '평일',
+            level: 1,
+            rawLevel: 1,
+            conservativeApplied: false,
+            peakText: '전 시간대 여유',
+            scoreIndex: 31,
+            formula: {
+              B: { label: '평일 기본(B)', val: '1.00' },
+              alpha: { label: '3등급 소형 1건(α)', val: '1.08' },
+              beta: { label: '맑음 기상(β)', val: '0.96' },
+              result: '백분위 31% (하위 40% 미만)'
+            },
+            basisText: '평일(목) + 3등급 소형 전시 1건 + 맑음 기준',
+            weather: { sky: '맑음', temp: '11°C', pop: '10%', pty: '강수 없음', icon: '☀️', grid: '올림픽공원 격자(X:62, Y:126)' },
+            collision: {
+              active: false,
+              count: 1,
+              title: '목요일은 행사 중첩 없음 (주말 토요일 경보 확인)',
+              detail: '오른쪽 [이번 주말 (토)] 카드를 선택하면 KSPO DOME + SK핸드볼 + 우천 충돌 시나리오가 활성화됩니다.'
+            },
+            hourly: [
+              { h: 6, v: 18, l: 1, note: '새벽 여유' }, { h: 7, v: 24, l: 1, note: '오전 여유' }, { h: 8, v: 29, l: 1, note: '여유' },
+              { h: 9, v: 35, l: 1, note: '여유' }, { h: 10, v: 38, l: 1, note: '여유' }, { h: 11, v: 42, l: 2, note: '보통' },
+              { h: 12, v: 44, l: 2, note: '보통' }, { h: 13, v: 45, l: 2, note: '보통' }, { h: 14, v: 47, l: 2, note: '보통' },
+              { h: 15, v: 43, l: 2, note: '보통' }, { h: 16, v: 37, l: 1, note: '여유' }, { h: 17, v: 33, l: 1, note: '여유' },
+              { h: 18, v: 39, l: 1, note: '여유' }, { h: 19, v: 36, l: 1, note: '여유' }, { h: 20, v: 28, l: 1, note: '여유' },
+              { h: 21, v: 21, l: 1, note: '여유' }, { h: 22, v: 15, l: 1, note: '여유' }
+            ]
+          },
+          {
+            label: '내일 (금)',
+            date: '11.27',
+            dayType: '평일(금)',
+            level: 3,
+            rawLevel: 2,
+            conservativeApplied: true,
+            peakText: '16~20시 혼잡 (사전 리허설·1등급)',
+            scoreIndex: 78,
+            formula: {
+              B: { label: '금요일 기본(B)', val: '1.12' },
+              alpha: { label: '1등급 아레나(α)', val: '1.52' },
+              beta: { label: '흐림·비 시작(β)', val: '1.08' },
+              result: '백분위 78% (보수적 경보 상향)'
+            },
+            basisText: '금요일 + KSPO DOME(1등급) 1회차 공연 + 늦은 오후 비 예보 기준',
+            weather: { sky: '흐리고 비', temp: '8°C', pop: '60%', pty: '비 (PTY:1)', icon: '🌦️', grid: '올림픽공원 격자(X:62, Y:126)' },
+            collision: {
+              active: true,
+              count: 2,
+              title: '1등급 대형 아레나 + 대관 2건 중첩 주의',
+              detail: '금요일 저녁 KSPO DOME(1등급) 공연과 올림픽홀 대관 일정이 겹쳐 동2문·남2문 진입 정체가 예상됩니다.'
+            },
+            hourly: [
+              { h: 6, v: 22, l: 1, note: '오전 이른 시간 여유' }, { h: 7, v: 27, l: 1, note: '수영장 오전 원활' }, { h: 8, v: 34, l: 1, note: '여유' },
+              { h: 9, v: 41, l: 2, note: '행사 준비 차량 유입' }, { h: 10, v: 45, l: 2, note: '보통' }, { h: 11, v: 49, l: 2, note: '보통' },
+              { h: 12, v: 55, l: 2, note: 'MD 부스 방문객 유입 시작' }, { h: 13, v: 62, l: 2, note: '동2문 차량 점진 증가' },
+              { h: 14, v: 71, l: 3, note: '혼잡 진입 (보수적 상향 적용)' }, { h: 15, v: 76, l: 3, note: '관람객 집중 시작' },
+              { h: 16, v: 83, l: 3, note: '우천+퇴근시간 겹쳐 혼잡 심화' }, { h: 17, v: 89, l: 4, note: 'KSPO DOME 입장 직전 매우 혼잡' },
+              { h: 18, v: 86, l: 4, note: '동2문 대기열 정점' }, { h: 19, v: 64, l: 2, note: '공연 시작 후 진입 완화' },
+              { h: 20, v: 58, l: 2, note: '종료 전 대기 차량 증가' }, { h: 21, v: 82, l: 3, note: '공연 종료 출차 병목 주의' },
+              { h: 22, v: 42, l: 2, note: '출차 분산' }
+            ]
+          },
+          {
+            label: '이번 주말 (토)',
+            date: '11.28',
+            dayType: '주말',
+            level: 4,
+            rawLevel: 4,
+            conservativeApplied: true,
+            peakText: '13~18시 매우 혼잡 (대중교통 필수)',
+            scoreIndex: 96,
+            formula: {
+              B: { label: '토요일 기본(B)', val: '1.38' },
+              alpha: { label: '1+2등급+대관 중첩(α)', val: '1.82' },
+              beta: { label: '강수 80% 우천(β)', val: '1.16' },
+              result: '상위 4% (백분위 96% · 최고 경보)'
+            },
+            basisText: '토요일 + KSPO DOME(1등급) + SK핸드볼(2등급) + 대관 1건 + 비(강수 80%) 기준',
+            weather: { sky: '비 (우천)', temp: '7°C', pop: '80%', pty: '비 (PTY:1)', icon: '🌧️', grid: '올림픽공원 격자(X:62, Y:126)' },
+            collision: {
+              active: true,
+              count: 3,
+              title: '다중행사 충돌 경보 발령 (3건 중첩 · 주차통제 주의)',
+              detail: 'KSPO DOME(1등급 대형 아레나) + SK핸드볼경기장(2등급 중형 홀) + 올림픽홀 대관이 동시 진행되며 우천으로 자가용 유입이 급증합니다. 소형차 외 출입 제한 및 만차 통제 가능성이 매우 높습니다.'
+            },
+            hourly: [
+              { h: 6, v: 26, l: 1, note: '새벽 자유수영·운동객만 유입 (유일한 여유 구간)' },
+              { h: 7, v: 34, l: 1, note: '오전 이른 시간 수영장 진입 원활' },
+              { h: 8, v: 46, l: 2, note: '공연 스태프·조기 관람객 유입 시작' },
+              { h: 9, v: 58, l: 2, note: '수영장 오전 강습 차량 + 굿즈 대기 인원 증가' },
+              { h: 10, v: 71, l: 3, note: '보수적 경보 상향 · 우천 자가용 유입 본격화' },
+              { h: 11, v: 79, l: 3, note: '동2문·남2문 진입 대기열 발생 시작' },
+              { h: 12, v: 86, l: 3, note: 'SK핸드볼 낮 행사 + KSPO DOME 관람객 겹침' },
+              { h: 13, v: 93, l: 4, note: '매우 혼잡 · P1~P3 주차장 만차 임박' },
+              { h: 14, v: 96, l: 4, note: '다중행사 충돌 피크 · 소형차 주차통제 가능성 높음' },
+              { h: 15, v: 98, l: 4, note: '최고 혼잡 구간 · 자가용 진입 강력 비권장 (지하철 이용)' },
+              { h: 16, v: 99, l: 4, note: 'KSPO DOME + 핸드볼 동시 입장 정점 (동2문 마비 수준)' },
+              { h: 17, v: 94, l: 4, note: '입장 마감 직전 및 우천 픽업 차량 정체' },
+              { h: 18, v: 82, l: 3, note: '공연 진행 중 소폭 완화되나 주차장 만차 유지' },
+              { h: 19, v: 88, l: 3, note: '핸드볼경기장 1차 종료 출차 + 픽업 차량 집중' },
+              { h: 20, v: 95, l: 4, note: 'KSPO DOME 종료 출차 병목 · 올림픽공원역 9호선 혼잡' },
+              { h: 21, v: 78, l: 3, note: '출차 대기 해소 중 (우천으로 분산 지연)' },
+              { h: 22, v: 45, l: 2, note: '야간 정체 해소 및 정상화' }
+            ]
+          }
+        ],
+        events: [
+          {
+            id: 'e-s1',
+            type: 'concert',
+            typeLabel: '공연정보',
+            title: '2026 WORLD TOUR IN SEOUL — KSPO DOME 단독 콘서트',
+            venue: 'KSPO DOME (올림픽체조경기장)',
+            grade: 1,
+            gradeLabel: '1등급 대형 아레나',
+            dateRange: '2026.11.28 (토) 17:00',
+            url: 'https://www.ksponco.or.kr/olympicpark',
+            station: '올림픽공원역 3번 출구 (도보 8분)'
+          },
+          {
+            id: 'e-s2',
+            type: 'concert',
+            typeLabel: '공연정보',
+            title: '2026 겨울 뮤직 페스타 <라이브 인 서울>',
+            venue: 'SK올림픽핸드볼경기장',
+            grade: 2,
+            gradeLabel: '2등급 중형 홀',
+            dateRange: '2026.11.28 (토) 15:00 / 19:00',
+            url: 'https://www.ksponco.or.kr/olympicpark',
+            station: '올림픽공원역 3번 출구 (도보 10분)'
+          },
+          {
+            id: 'e-s3',
+            type: 'rental',
+            typeLabel: '대관정보',
+            title: '전국 생활체육 동호인 실내 페스티벌 및 시상식 (대관)',
+            venue: '올림픽홀',
+            grade: 2,
+            gradeLabel: '2등급 중형 홀',
+            dateRange: '2026.11.28 (토) 13:00 ~ 18:00',
+            url: 'https://www.ksponco.or.kr/olympicpark',
+            station: '올림픽공원역 3번 출구 (도보 9분)'
+          }
+        ],
+        sportsNotices: [
+          {
+            id: 'sn-s1',
+            facility: '올림픽수영장',
+            tag: '주차/교통',
+            tagClass: 'bg-amber-50 text-amber-900 border-amber-300',
+            rawTitle: '[올림픽수영장] 11.28(토) 대형공연 중복에 따른 주차장 혼잡 및 차량 출입제한 안내',
+            date: '2026.11.26',
+            url: 'https://www.ksponco.or.kr/olympicpark',
+            matchedKeyword: '주차, 혼잡, 출입제한'
+          },
+          {
+            id: 'sn-s2',
+            facility: '올림픽공원 스포츠센터',
+            tag: '긴급/휴관',
+            tagClass: 'bg-rose-50 text-rose-900 border-rose-300',
+            rawTitle: '[스포츠센터] 11.29(일) 전기설비 법정 정기점검으로 인한 부분 휴관 및 단수 안내',
+            date: '2026.11.25',
+            url: 'https://www.ksponco.or.kr/olympicpark',
+            matchedKeyword: '점검, 휴관, 단수'
+          },
+          {
+            id: 'sn-s3',
+            facility: '올림픽수영장',
+            tag: '운영/강습',
+            tagClass: 'bg-blue-50 text-blue-800 border-blue-200',
+            rawTitle: '[올림픽수영장] 주말 자유수영 시간대 변경 및 대중교통 이용 협조 요청',
+            date: '2026.11.24',
+            url: 'https://www.ksponco.or.kr/olympicpark',
+            matchedKeyword: '시간변경'
+          }
+        ],
+        subwayArrivals: [
+          { station: '올림픽공원역', lines: '5호선 · 9호선', exit: '3번 출구 (KSPO DOME·핸드볼 최단)', trains: [
+            { dir: '9호선 급행 (중앙보훈병원행)', msg: '전역 출발 (1분) · 혼잡' },
+            { dir: '5호선 (마천행)', msg: '4분 후 도착 · 보통' }
+          ]},
+          { station: '몽촌토성역', lines: '8호선', exit: '1번 출구 (우회 진입·평화의 광장)', trains: [
+            { dir: '8호선 (모란행)', msg: '2분 후 도착 · 보통 (우회 추천)' },
+            { dir: '8호선 (별내행)', msg: '5분 후 도착 · 여유' }
+          ]},
+          { station: '한성백제역', lines: '9호선', exit: '2번 출구 (남2문·분산 이동 추천)', trains: [
+            { dir: '9호선 일반 (중앙보훈병원행)', msg: '3분 후 도착 · 보통' }
+          ]}
+        ]
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 4. 부정어 예외 필터(Negative-Word Exclusion) 검증 시연용 샘플 공지
+     * =========================================================================
+     */
+    const NEGATIVE_FILTER_DEMO = {
+      facility: '올림픽수영장',
+      rawTitle: '[올림픽수영장] 11월 정상 운영 안내 (정기 휴관 없음 · 주말 정상 개장)',
+      date: '2026.11.20',
+      url: 'https://www.ksponco.or.kr/olympicpark',
+      rawDetectedKeyword: '휴관',
+      negationMatched: ['휴관 없음', '정상 운영', '정상 개장'],
+      finalTag: '일반 운영 (오탐 차단됨)'
+    };
+
+    /**
+     * =========================================================================
+     * 5. 한국체육산업개발(주) 자주 묻는 질문정보(CSV) 기반 12종 FAQ 데이터셋
+     *    - purposeTags: 방문 목적 일치 시 +3점
+     *    - highCongestionBoost: 당일 혼잡/매우 혼잡 시 +2점
+     * =========================================================================
+     */
+    const FAQ_DATABASE = [
+      {
+        id: 'faq-01',
+        category: '대형행사 통제',
+        placeTag: '올림픽공원',
+        purposeTags: ['concert', 'sports', 'park'],
+        highCongestionBoost: true,
+        q: '대형 공연이나 행사일에는 주차장 진입이 통제되나요?',
+        a: 'KSPO DOME·SK핸드볼경기장 등 대형 공연 및 다중행사 시 주차장 만차에 따라 일반 차량 진입이 일시 통제되거나 소형차 위주·사전 선불 정산으로 전환될 수 있습니다. 혼잡 경보 시 5·9호선 올림픽공원역 등 대중교통 이용을 강력히 권장합니다.'
+      },
+      {
+        id: 'faq-02',
+        category: '올림픽공원 주차',
+        placeTag: '올림픽공원',
+        purposeTags: ['concert', 'park', 'sports'],
+        highCongestionBoost: true,
+        q: '올림픽공원 주차요금과 무료 회차 시간은 어떻게 되나요?',
+        a: '올림픽공원 주차장은 입차 후 10분 이내 출차 시 무료 회차가 가능합니다. 일반 승용(소형) 기준 기본 시간 이후 시간당 요금이 부과되며, 대형 행사일에는 현장 혼잡 방지를 위해 정액 선불제가 탄력 운영될 수 있으므로 입구 안내를 확인해 주세요.'
+      },
+      {
+        id: 'faq-03',
+        category: '올림픽공원 주차',
+        placeTag: '올림픽공원',
+        purposeTags: ['park', 'sports', 'concert'],
+        highCongestionBoost: true,
+        q: '장애인·국가유공자·다자녀·경차·저공해 차량 주차 감면 기준은?',
+        a: '장애인, 국가유공자, 경차, 친환경(저공해) 차량 및 다자녀(다둥이 카드 소지 등) 대상자는 관련 증명서 확인 또는 자동 조회를 통해 주차요금 감면(최대 50%~80%, 기준별 상이) 혜택을 받으실 수 있습니다. 출차 전 무인정산기 또는 출구 정산소에서 확인하세요.'
+      },
+      {
+        id: 'faq-04',
+        category: '수영장·스포츠',
+        placeTag: '올림픽수영장/스포츠센터',
+        purposeTags: ['sports'],
+        highCongestionBoost: true,
+        q: '올림픽수영장·스포츠센터 정기 회원도 대형 공연일에 주차가 제한되나요?',
+        a: '정기 회원 등록 차량이라도 대형 콘서트와 다중행사가 겹쳐 주차장이 만차인 경우 진입 대기가 길어지거나 동2문 부근 혼잡으로 출입이 지연될 수 있습니다. 사전에 수영장·스포츠센터 공지사항을 확인하시고 피크 시간(13~18시)을 피해 방문하거나 대중교통 이용을 권장합니다.'
+      },
+      {
+        id: 'faq-05',
+        category: '수영장·스포츠',
+        placeTag: '올림픽수영장',
+        purposeTags: ['sports'],
+        highCongestionBoost: false,
+        q: '올림픽수영장 일일입장(자유수영) 이용 방법과 준비물은 무엇인가요?',
+        a: '일일입장은 지정된 자유수영 시간대에 현장 키오스크 발권을 통해 이용할 수 있으며, 수질 안전을 위해 수용 인원 초과 시 입장이 조기 마감될 수 있습니다. 수영복, 수모, 수경 및 개인 세면도구를 지참해 주세요.'
+      },
+      {
+        id: 'faq-06',
+        category: '수영장·스포츠',
+        placeTag: '올림픽공원 스포츠센터',
+        purposeTags: ['sports'],
+        highCongestionBoost: false,
+        q: '올림픽수영장·스포츠센터 정기 휴관일 및 설비 점검일은 언제인가요?',
+        a: '통상 정기 휴관일 및 법정 전기·수질 설비 점검 시 임시 휴관이 진행됩니다. 올팍 플로우의 [행사·공지] 탭에서 부정어 필터로 검증된 최신 휴관 원문 공지와 공식 상세 링크를 방문 전 반드시 확인해 주세요.'
+      },
+      {
+        id: 'faq-07',
+        category: '대형행사 통제',
+        placeTag: '올림픽공원',
+        purposeTags: ['concert'],
+        highCongestionBoost: true,
+        q: 'KSPO DOME·SK핸드볼경기장 방문 시 가장 가까운 지하철역과 출입문은?',
+        a: '5호선·9호선 올림픽공원역 3번 출구(동2문 방향)가 KSPO DOME, SK핸드볼경기장, 올림픽홀과 가장 가깝습니다(도보 약 8~10분). 공연 종료 직후 9호선 급행 승강장이 매우 혼잡할 경우 8호선 몽촌토성역이나 9호선 한성백제역으로 분산 이동하면 대기 시간을 줄일 수 있습니다.'
+      },
+      {
+        id: 'faq-08',
+        category: '올림픽공원 주차',
+        placeTag: '올림픽공원',
+        purposeTags: ['park'],
+        highCongestionBoost: false,
+        q: '나홀로나무·들꽃마루·소마미술관 나들이 시 어느 출입문과 역이 좋나요?',
+        a: '소마미술관과 평화의 광장은 8호선 몽촌토성역 1번 출구(남4문/평화의문), 나홀로나무와 들꽃마루는 9호선 한성백제역 2번 출구(남2문) 이용이 편리합니다. 동2문 공연장 구역과 동선이 분리되어 상대적으로 여유롭습니다.'
+      },
+      {
+        id: 'faq-09',
+        category: '미사경정공원',
+        placeTag: '미사경정공원',
+        purposeTags: ['misa'],
+        highCongestionBoost: true,
+        q: '미사경정공원 주차장 이용 시간과 주차요금 체계는 어떻게 되나요?',
+        a: '미사경정공원은 소형차(일일 정액 또는 시간 기준)·대형차로 구분해 주차요금을 운영하며, 경정 개최일(수·목)과 주말 나들이 피크 시간대에는 출입구 정체가 발생할 수 있습니다. 감면 대상(장애인·유공자·경차 등)은 정산 시 증빙 확인을 통해 할인됩니다.'
+      },
+      {
+        id: 'faq-10',
+        category: '미사경정공원',
+        placeTag: '미사경정공원',
+        purposeTags: ['misa'],
+        highCongestionBoost: false,
+        q: '미사경정공원 자전거 대여소 및 돗자리·그늘막 텐트 이용 규정은?',
+        a: '미사경정공원 내 지정 대여소에서 1인·2인·가족용 자전거를 대여할 수 있으며(우천·동절기 운영 변동 가능), 그늘막 텐트는 지정 허용 구역 내에서 규격과 개방 기준을 준수하여 설치해야 합니다. 취사 및 화기 사용은 전면 금지됩니다.'
+      },
+      {
+        id: 'faq-11',
+        category: '미사경정공원',
+        placeTag: '미사경정공원',
+        purposeTags: ['misa'],
+        highCongestionBoost: false,
+        q: '미사경정공원 대중교통 접근 경로는 어떻게 되나요?',
+        a: '지하철 5호선 미사역(8번 출구) 또는 하남풍산역에서 시내·마을버스를 이용해 미사경정공원 정문·후문으로 이동할 수 있습니다. 주말 벚꽃·나들이 시즌에는 대중교통 이용이 주차 대기 시간을 크게 줄여줍니다.'
+      },
+      {
+        id: 'faq-12',
+        category: '대형행사 통제',
+        placeTag: '올림픽공원',
+        purposeTags: ['concert', 'park'],
+        highCongestionBoost: false,
+        q: '올림픽공원 내 분실물 문의 및 물품보관함 이용은 어디서 하나요?',
+        a: '공연장 내부 분실물은 해당 공연 주최사 및 경기장 안내데스크에서 1차 보관하며, 공원 야외 구역 분실물은 올림픽공원 안내센터(평화의 광장·만남의 광장 등)를 통해 접수 및 조회하실 수 있습니다.'
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 6. 전역 애플리케이션 상태 (STATE)
+     * =========================================================================
+     */
+    const STATE = {
+      mode: 'realtime',          // 'realtime' | 'simulation'
+      selectedDayIdx: 0,         // 0: 오늘, 1: 내일, 2: 이번 주말
+      selectedPurpose: 'concert',// 'concert' | 'sports' | 'park' | 'misa'
+      activeTab: 'home',         // 'home' | 'purpose' | 'timeline' | 'calendar' | 'faq'
+      selectedHour: 14,          // 6 ~ 22
+      calendarFilter: 'all',     // 'all' | 'concert' | 'rental'
+      showNegFilterDetail: true, // 부정어 예외 필터 검증 카드 펼침 상태
+      faqSearch: '',
+      faqCategory: '전체',
+      openFaqIds: new Set(['faq-01']),
+      edgeCacheSec: 54,          // Cloudflare Functions 60초 엣지 캐시 카운트다운
+      edgeCacheHits: 1428        // 시연용 캐시 HIT 카운터
+    };
+
+    let toastTimer = null;
+
+    /**
+     * =========================================================================
+     * 7. 헬퍼 함수 (현재 시나리오/날짜 조회, 접근성 배지 생성, 토스트, 모달)
+     * =========================================================================
+     */
+    function getScenario() {
+      return SCENARIOS[STATE.mode];
+    }
+
+    function getCurrentDay() {
+      const sc = getScenario();
+      return sc.days[STATE.selectedDayIdx] || sc.days[0];
+    }
+
+    function getLevelMeta(level) {
+      return CONGESTION_META[level] || CONGESTION_META[1];
+    }
+
+    // 색각 이상자 배려: 색상 + 아이콘 + 텍스트 등급 동시 표기 배지
+    function renderLevelBadge(level, size = 'md') {
+      const m = getLevelMeta(level);
+      const pad = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : size === 'lg' ? 'px-3.5 py-1.5 text-[14px]' : 'px-2.5 py-1 text-[12px]';
+      return `
+        <span class="inline-flex items-center gap-1.5 font-extrabold rounded-full border ${m.bg} ${m.border} ${m.text} ${pad}">
+          ${m.icon}
+          <span>${m.label}</span>
+        </span>
+      `;
+    }
+
+    // 시설 규모 등급 배지
+    function renderVenueGradeBadge(grade, label) {
+      const styles = {
+        1: 'bg-rose-50 text-rose-800 border-rose-300',
+        2: 'bg-amber-50 text-amber-900 border-amber-300',
+        3: 'bg-slate-100 text-slate-700 border-slate-300'
+      };
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[10.5px] font-bold ${styles[grade] || styles[3]}">★ ${label}</span>`;
+    }
+
+    // 커스텀 토스트 알림 (alert 대체)
+    function showToast(message, type = 'dark') {
+      try {
+        const box = document.getElementById('toast-box');
+        const content = document.getElementById('toast-content');
+        const bgClass = type === 'alert'
+          ? 'bg-rose-900/95 border-rose-700 text-white'
+          : type === 'success'
+            ? 'bg-emerald-900/95 border-emerald-700 text-white'
+            : 'bg-slate-900/95 border-slate-700 text-white';
+
+        content.className = `${bgClass} text-[11.5px] font-semibold px-3.5 py-2.5 rounded-2xl shadow-xl border max-w-full flex items-center gap-2`;
+        content.innerHTML = `<span>${message}</span>`;
+
+        box.classList.remove('opacity-0', '-translate-y-2');
+        box.classList.add('opacity-100', 'translate-y-0');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          box.classList.remove('opacity-100', 'translate-y-0');
+          box.classList.add('opacity-0', '-translate-y-2');
+        }, 2800);
+      } catch (err) {
+        console.error('Toast error:', err);
+      }
+    }
+
+    // 커스텀 모달 열기/닫기
+    function openModal(title, bodyHtml, footerHtml = '') {
+      document.getElementById('modal-title').innerText = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-footer').innerHTML = footerHtml || `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-brand-900 text-white text-[12.5px] font-bold hover:bg-brand-800 transition">확인</button>
+      `;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    // 실시간 지도 앱 딥링크 핸들러 (네이버지도 / 카카오맵 / 티맵)
+    function openMapDeepLink(provider) {
+      const targetName = STATE.selectedPurpose === 'misa' ? '미사경정공원' : '올림픽공원';
+      const encoded = encodeURIComponent(targetName);
+      const urls = {
+        naver: `https://map.naver.com/p/search/${encoded}`,
+        kakao: `https://map.kakao.com/link/search/${encoded}`,
+        tmap: `tmap://search?name=${encoded}`
+      };
+
+      if (provider === 'tmap') {
+        openModal(
+          '티맵(TMAP) 실시간 길안내 연동',
+          `
+            <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 text-[12px] text-blue-900">
+              <strong>딥링크 스킴:</strong> <code class="bg-white px-1.5 py-0.5 rounded border border-blue-200">tmap://search?name=${targetName}</code>
+            </div>
+            <p class="leading-relaxed">모바일 기기에서 티맵 앱이 설치되어 있으면 즉시 <strong>${targetName}</strong> 실시간 도로 정체 및 주차장 경로 안내로 연결됩니다.</p>
+            <p class="text-[11.5px] text-slate-500">※ 심사 시연용 PC 브라우저에서는 커스텀 앱 스킴 차단 시 네이버/카카오 웹 지도 폴백을 함께 제공합니다.</p>
+          `,
+          `
+            <button onclick="closeModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 text-[12px] font-bold">닫기</button>
+            <a href="${urls.naver}" target="_blank" rel="noopener noreferrer" onclick="closeModal()" class="px-3.5 py-2 rounded-xl bg-brand-900 text-white text-[12px] font-bold">웹 지도에서 확인</a>
+          `
+        );
+        return;
+      }
+
+      const providerLabel = provider === 'naver' ? '네이버 지도' : '카카오맵';
+      window.open(urls[provider], '_blank', 'noopener,noreferrer');
+      showToast(`${providerLabel}에서 '${targetName}' 실시간 교통 현황을 새 창으로 열었습니다.`, 'success');
+    }
+
+    // 공식 원문 링크 확인 모달 (왜곡 방지 원칙 시연)
+    function openOfficialLinkModal(title, facility, url, tag) {
+      openModal(
+        '공식 공지 원문 확인 (왜곡 금지 원칙)',
+        `
+          <div class="space-y-2.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">${facility}</span>
+              <span class="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-bold">${tag}</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 font-bold text-slate-900 leading-snug">
+              ${title}
+            </div>
+            <p class="text-[12px] text-slate-600 leading-relaxed">
+              올팍 플로우는 공공기관 공지를 AI로 임의 요약·재작성하지 않습니다. 규칙 기반 태그로 핵심 알림만 강조하고, 반드시 <strong>기관 공식 원문 페이지</strong>로 직접 연결해 정보 오해와 현장 민원을 차단합니다.
+            </p>
+          </div>
+        `,
+        `
+          <button onclick="closeModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 text-[12px] font-bold">닫기</button>
+          <a href="${url}" target="_blank" rel="noopener noreferrer" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-brand-900 text-white text-[12px] font-bold">공식 홈페이지 이동 ↗</a>
+        `
+      );
+    }
+
+    // 아키텍처 상세 모달
+    function openArchModal() {
+      openModal(
+        '2028년 무중단 Zero-Cost(0원) 아키텍처',
+        `
+          <div class="space-y-3 text-[12px]">
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="font-bold text-brand-900 mb-1">1. GitHub Actions 자동 ETL 배치 (0원)</div>
+              <p class="text-slate-600">일 2회 기관 Open API 4종 + 3시간 단위 기상청 API 수집 및 시설 등급별 예측 JSON 정적 생성. 주 1회 FAQ CSV 수정일자 자동 감지.</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-blue-50 border border-blue-200">
+              <div class="font-bold text-blue-900 mb-1">2. Cloudflare Pages Functions 프록시 (0원)</div>
+              <p class="text-blue-800">서울시 실시간 지하철 API 키를 서버 환경변수에 은닉(CORS 해결)하고, <strong>60초 엣지 캐시</strong> 적용으로 대형 공연 동시접속 폭주 시에도 역당 분당 1회만 호출.</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <div class="font-bold text-emerald-900 mb-1">3. 기관 자체 서버 즉시 이관 표준화</div>
+              <p class="text-emerald-800">클라우드 종속 DB 없이 표준 Python 배치 + 정적 HTML/JS 빌드 구조로, 2028년까지 기관 서버 이관 시 Cron과 정적 파일만 옮겨 즉시 운영 가능.</p>
+            </div>
+          </div>
+        `
+      );
+    }
+
+    /**
+     * =========================================================================
+     * 8. 상태 전환 핸들러 (모드, 탭, 날짜, 목적, 시간, 필터)
+     * =========================================================================
+     */
+    function setSimulationMode(mode) {
+      if (STATE.mode === mode) return;
+      STATE.mode = mode;
+      const sc = getScenario();
+      STATE.selectedDayIdx = sc.defaultDayIdx;
+      STATE.selectedHour = sc.defaultHour;
+      renderApp();
+
+      if (mode === 'simulation') {
+        showToast('🚨 시뮬레이션 모드: 주말 KSPO DOME+핸드볼+대관 중첩 & 우천 경보 반영', 'alert');
+      } else {
+        showToast('✅ 실시간 공공데이터 모드: 평일 여유·정상 흐름으로 전환되었습니다.', 'success');
+      }
+    }
+
+    function switchTab(tab) {
+      STATE.activeTab = tab;
+      renderApp();
+      const mainEl = document.getElementById('main-scroll');
+      if (mainEl) mainEl.scrollTop = 0;
+    }
+
+    function selectDay(idx) {
+      STATE.selectedDayIdx = idx;
+      const day = getCurrentDay();
+      // 해당 날짜의 피크 시간대 자동 포커스
+      const maxItem = day.hourly.reduce((a, b) => (b.v > a.v ? b : a), day.hourly[0]);
+      STATE.selectedHour = maxItem.h;
+      renderApp();
+    }
+
+    function selectPurpose(purposeId) {
+      STATE.selectedPurpose = purposeId;
+      renderApp();
+      showToast(`${PURPOSES[purposeId].icon} '${PURPOSES[purposeId].name}' 맞춤 가이드와 추천 FAQ가 갱신되었습니다.`);
+    }
+
+    function selectHour(h) {
+      STATE.selectedHour = h;
+      renderApp();
+    }
+
+    function setCalendarFilter(filter) {
+      STATE.calendarFilter = filter;
+      renderApp();
+    }
+
+    function toggleNegFilterDetail() {
+      STATE.showNegFilterDetail = !STATE.showNegFilterDetail;
+      renderApp();
+    }
+
+    function updateFaqSearch(val) {
+      STATE.faqSearch = val;
+      renderFaqListOnly();
+    }
+
+    function setFaqCategory(cat) {
+      STATE.faqCategory = cat;
+      renderApp();
+    }
+
+    function toggleFaqItem(id) {
+      if (STATE.openFaqIds.has(id)) {
+        STATE.openFaqIds.delete(id);
+      } else {
+        STATE.openFaqIds.add(id);
+      }
+      renderApp();
+    }
+
+    function forceEdgeRefresh() {
+      if (STATE.edgeCacheSec > 45) {
+        STATE.edgeCacheHits += 1;
+        showToast(`⚡ Cloudflare 엣지 캐시 HIT (남은 TTL ${STATE.edgeCacheSec}초 · 서울시 API 추가 호출 0회)`);
+      } else {
+        STATE.edgeCacheSec = 60;
+        STATE.edgeCacheHits += 1;
+        showToast('🔄 Cloudflare Functions 프록시 통해 실시간 열차 도착정보 갱신 완료 (60초 캐시 재설정)', 'success');
+      }
+      updateCacheTimerDOM();
+    }
+
+    /**
+     * =========================================================================
+     * 9. 화면별 렌더링 함수 (5개 핵심 화면)
+     * =========================================================================
+     */
+
+    // -------------------------------------------------------------------------
+    // [화면 1] 홈 대시보드 (혼잡 예측 신호등)
+    // -------------------------------------------------------------------------
+    function renderHomeScreen() {
+      const sc = getScenario();
+      const day = getCurrentDay();
+      const meta = getLevelMeta(day.level);
+      const purpose = PURPOSES[STATE.selectedPurpose];
+
+      // 4칸 신호등 인디케이터 생성
+      const trafficLights = [1, 2, 3, 4].map(lv => {
+        const lm = getLevelMeta(lv);
+        const isActive = lv === day.level;
+        return `
+          <div class="flex-1 flex flex-col items-center p-2 rounded-xl border transition-all ${
+            isActive
+              ? `${lm.bg} ${lm.border} ${lm.text} ring-2 ${lm.ring} shadow-sm scale-[1.03]`
+              : 'bg-slate-50 border-slate-200/80 text-slate-400 opacity-65'
+          }">
+            <div class="mb-1">${lm.icon}</div>
+            <span class="text-[11px] font-extrabold leading-none">${lm.label}</span>
+          </div>
+        `;
+      }).join('');
+
+      // 오늘·내일·주말 3일 선택 카드
+      const dayCards = sc.days.map((d, idx) => {
+        const dm = getLevelMeta(d.level);
+        const active = idx === STATE.selectedDayIdx;
+        return `
+          <button onclick="selectDay(${idx})" class="text-left p-2.5 rounded-2xl border transition-all cursor-pointer ${
+            active
+              ? 'bg-brand-900 text-white border-brand-900 shadow-md -translate-y-0.5'
+              : 'bg-white text-slate-800 border-slate-200 hover:border-slate-300'
+          }">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold ${active ? 'text-blue-200' : 'text-slate-500'}">${d.date}</span>
+              <span class="text-[13px]">${d.weather.icon}</span>
+            </div>
+            <div class="text-[12.5px] font-extrabold mt-0.5">${d.label}</div>
+            <div class="mt-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
+              active ? `${dm.solidBg} text-white` : `${dm.bg} ${dm.text} border ${dm.border}`
+            }">
+              <span>${dm.miniIcon}</span>
+              <span>${dm.label}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <section class="space-y-3.5 animate-fade-up">
+          <!-- 1) 날짜 선택 카드 (D-Day ~ 이번 주말) -->
+          <div>
+            <div class="flex items-center justify-between mb-2 px-0.5">
+              <h2 class="text-[13px] font-extrabold text-brand-900 flex items-center gap-1.5">
+                <span>방문 예정일 혼잡 예측</span>
+                <span class="text-[10.5px] font-semibold text-slate-500">(D-3 ~ D-Day)</span>
+              </h2>
+              <button onclick="switchTab('timeline')" class="text-[11px] font-bold text-blue-600 hover:underline">시간대별 보기 →</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${dayCards}
+            </div>
+          </div>
+
+          <!-- 2) 다중행사 충돌 레이더 배너 -->
+          <div onclick="switchTab('calendar')" class="cursor-pointer rounded-2xl p-3.5 border transition active:scale-[0.99] ${
+            day.collision.active
+              ? 'bg-gradient-to-r from-rose-50 via-amber-50/70 to-rose-50 border-rose-300 shadow-sm'
+              : 'bg-emerald-50/70 border-emerald-200'
+          }">
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                day.collision.active ? 'bg-rose-600 text-white shadow-sm' : 'bg-emerald-600 text-white'
+              }">
+                ${day.collision.active
+                  ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
+                  : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`
+                }
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider ${day.collision.active ? 'text-rose-700' : 'text-emerald-700'}">
+                    다중행사 충돌 레이더 (${day.collision.count}건 감지)
+                  </span>
+                  <span class="text-[10.5px] font-bold ${day.collision.active ? 'text-rose-700' : 'text-emerald-700'}">상세 ›</span>
+                </div>
+                <p class="text-[13px] font-extrabold mt-0.5 ${day.collision.active ? 'text-rose-950' : 'text-emerald-950'}">${day.collision.title}</p>
+                <p class="text-[11.5px] mt-1 leading-relaxed ${day.collision.active ? 'text-rose-900/90' : 'text-emerald-900/80'}">${day.collision.detail}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3) 핵심 혼잡 예측 신호등 메인 카드 -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-bold text-slate-500">${day.label} (${day.date}) 예측 등급</span>
+                  ${day.conservativeApplied ? `
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold">
+                      🛡️ 보수적 경보 원칙 적용
+                    </span>
+                  ` : ''}
+                </div>
+                <div class="mt-2 flex items-center gap-2">
+                  ${renderLevelBadge(day.level, 'lg')}
+                  <span class="text-[12px] font-bold text-slate-600">${day.peakText}</span>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[10px] font-semibold text-slate-400">예측 백분위</div>
+                <div class="text-[20px] font-extrabold ${meta.text} leading-tight">${day.scoreIndex}<span class="text-[12px] font-bold">%</span></div>
+              </div>
+            </div>
+
+            <!-- 색각 이상자 배려 4단계 신호등 바 -->
+            <div class="grid grid-cols-4 gap-1.5">
+              ${trafficLights}
+            </div>
+
+            <p class="text-[12px] font-semibold ${meta.text} ${meta.bg} px-3 py-2 rounded-xl border ${meta.border}">
+              ${meta.desc}
+            </p>
+
+            <!-- 시설 규모 가중치 예측 수식 및 산출 근거 투명 공개 -->
+            <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold text-brand-900">예측 산출 수식 · 투명 근거</span>
+                <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">C(d,t) = B × α × β</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 text-center">
+                <div class="bg-white rounded-xl p-2 border border-slate-200/80">
+                  <div class="text-[10px] text-slate-500 font-medium truncate">${day.formula.B.label}</div>
+                  <div class="text-[13px] font-extrabold text-slate-900 mt-0.5">× ${day.formula.B.val}</div>
+                </div>
+                <div class="bg-white rounded-xl p-2 border border-slate-200/80">
+                  <div class="text-[10px] text-slate-500 font-medium truncate">${day.formula.alpha.label}</div>
+                  <div class="text-[13px] font-extrabold ${day.level >= 3 ? 'text-rose-600' : 'text-blue-700'} mt-0.5">× ${day.formula.alpha.val}</div>
+                </div>
+                <div class="bg-white rounded-xl p-2 border border-slate-200/80">
+                  <div class="text-[10px] text-slate-500 font-medium truncate">${day.formula.beta.label}</div>
+                  <div class="text-[13px] font-extrabold text-slate-900 mt-0.5">× ${day.formula.beta.val}</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-700 font-medium leading-snug">
+                • <strong>산출 근거:</strong> ${day.basisText}
+              </p>
+              <!-- 현장 역민원 방지 고지 문구 -->
+              <div class="flex items-start gap-1.5 pt-1.5 border-t border-slate-200/80 text-[10.5px] text-slate-500 leading-relaxed">
+                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span>본 혼잡도는 과거 입출차·공연·날씨 연계 실적 기반 <strong>참고 지표(주차 가능 보장 아님)</strong>입니다. 출발 직전 아래 실시간 지도 앱으로 도로 정체를 이중 확인하세요.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4) 기상청 단기예보 요약 카드 + 선택 목적 빠른 연계 -->
+          <div class="grid grid-cols-1 gap-3">
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-sm flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center text-2xl shrink-0">
+                  ${day.weather.icon}
+                </div>
+                <div>
+                  <div class="text-[10.5px] font-bold text-sky-700">기상청 단기예보 · ${day.weather.grid}</div>
+                  <div class="text-[14px] font-extrabold text-slate-900 mt-0.5">${day.weather.sky} · ${day.weather.temp}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">강수확률(POP) <strong>${day.weather.pop}</strong> · ${day.weather.pty}</div>
+                </div>
+              </div>
+              <span class="px-2 py-1 rounded-xl bg-slate-100 text-slate-700 text-[10.5px] font-bold border border-slate-200 shrink-0">
+                기상 β=${day.formula.beta.val}
+              </span>
+            </div>
+
+            <!-- 현재 페르소나 연동 빠른 진입 카드 -->
+            <div onclick="switchTab('purpose')" class="cursor-pointer bg-gradient-to-r from-brand-900 to-blue-800 text-white rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3 active:scale-[0.99] transition">
+              <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-lg">${purpose.icon}</span>
+                <div>
+                  <div class="text-[10.5px] text-blue-200 font-semibold">현재 선택 방문 목적 (탭하여 변경)</div>
+                  <div class="text-[13.5px] font-extrabold">${purpose.name} 맞춤 가이드 · FAQ 보기</div>
+                </div>
+              </div>
+              <svg class="w-5 h-5 text-blue-200 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // [화면 2] 방문 목적 선택기 (페르소나 맞춤 가이드)
+    // -------------------------------------------------------------------------
+    function renderPurposeScreen() {
+      const day = getCurrentDay();
+      const isBusy = day.level >= 3;
+      const pId = STATE.selectedPurpose;
+
+      // 목적별 + 혼잡도별 동적 가이드 콘텐츠 생성
+      const guides = {
+        concert: {
+          arriveTime: isBusy ? '공연 시작 90분 전 · 대중교통 필수' : '공연 시작 40분 전 여유 도착',
+          noticeTitle: isBusy
+            ? 'KSPO DOME(1등급) + SK핸드볼(2등급) 동시 입장 병목 경보'
+            : 'K-아트홀 단독 공연 진행 · 동2문 진입 원활',
+          noticeBody: isBusy
+            ? '13~18시 동2문·P1~P3 주차장 만차 및 진입 통제가 예상됩니다. 5·9호선 올림픽공원역 3번 출구 이용을 강력 권장하며, 종료 후 귀가 시 8호선 몽촌토성역·9호선 한성백제역 분산 이동을 추천합니다.'
+            : '대형 아레나 행사 중첩이 없어 자가용 및 대중교통 모두 원활합니다. 주차 후 공연장까지 도보 5~8분 소요됩니다.',
+          tips: [
+            isBusy ? '자가용 대신 9호선 급행·5호선 올림픽공원역 3번 출구 이용 권장' : '동2문 또는 남2문 주차장 진입 시 공연장 접근 최단거리',
+            '우천 예보 시 우산 반입·보관 규정을 공연 주최사 안내에서 사전 확인',
+            '출차 혼잡 회피를 위해 무인정산기 사전 정산 활용'
+          ]
+        },
+        sports: {
+          arriveTime: isBusy ? '오전 06:00~08:30 이용 강력 권장 (10시 이후 혼잡)' : '오전/오후 전 시간대 원활한 이용 가능',
+          noticeTitle: isBusy
+            ? '⚠️ 대형공연 중복에 따른 수영장 주차장 혼잡·출입제한 주의'
+            : '✅ 수영장·스포츠센터 정기 휴관 없음 · 정상 운영',
+          noticeBody: isBusy
+            ? '정기 회원 등록 차량도 토요일 11시 이후 대형공연 차량과 동2문 진입로가 겹쳐 극심한 정체가 예상됩니다. 11.29(일) 전기설비 점검 부분 휴관 원문 공지도 함께 확인하세요.'
+            : '평일 기준 주차장 점유율이 낮아 강습·자유수영 방문이 쾌적합니다. 12월 신규 회원 추첨 접수 공지를 캘린더 탭에서 확인하세요.',
+          tips: [
+            isBusy ? '10시 이후 방문 시 자가용 대신 올림픽공원역 3번 출구 도보(7분) 추천' : '수영장 전용 구역 및 동2문 인근 주차장 이용 원활',
+            '일일 자유수영은 수용 인원 마감 전 현장 키오스크 발권 필요',
+            '휴관·단수 여부는 [행사·공지] 탭 공식 원문 링크로 최종 확인'
+          ]
+        },
+        park: {
+          arriveTime: isBusy ? '오전 09:30 이전 도착 또는 몽촌토성역·한성백제역 이용' : '오전 10시~오후 4시 쾌적한 산책 가능',
+          noticeTitle: isBusy
+            ? '동2문(공연장 구역) 혼잡 회피 · 남2문/평화의문 우회 추천'
+            : '맑은 날씨 · 전 구역 산책 및 소마미술관 관람 쾌적',
+          noticeBody: isBusy
+            ? '공연장 밀집 구역(동2문)은 차량 통제 위험이 높습니다. 나들이·소마미술관 방문객은 8호선 몽촌토성역 1번 출구 또는 9호선 한성백제역 2번 출구 방면으로 진입하시면 혼잡을 피할 수 있습니다.'
+            : '나홀로나무·들꽃마루·소마미술관 전 구간이 한산합니다. 다자녀·경차·저공해 주차 감면 혜택을 확인해 보세요.',
+          tips: [
+            '소마미술관·평화의 광장: 8호선 몽촌토성역 1번 출구 최단',
+            '나홀로나무·몽촌토성 산책로: 9호선 한성백제역 2번 출구 추천',
+            isBusy ? '우천 시 실내 전시 공간(소마미술관·한성백제박물관) 동선 추천' : '10분 이내 회차 시 주차요금 무료 적용'
+          ]
+        },
+        misa: {
+          arriveTime: isBusy ? '오전 10시 이전 진입 권장 (우천 시 자전거 대여 확인)' : '전 시간대 쾌적한 이용 가능',
+          noticeTitle: isBusy
+            ? '주말 우천 예보 · 자전거 대여 운영 변동 및 실내 동선 확인'
+            : '미사경정공원 산책·자전거 이용 원활',
+          noticeBody: isBusy
+            ? '강수확률 80% 예보로 우천 시 자전거 대여소 운영이 중단되거나 제한될 수 있습니다. 차량 방문 시 정문·후문 주차요금 및 감면 기준을 아래 FAQ에서 미리 확인하세요.'
+            : '올림픽공원과 함께 한국체육산업개발(주)가 운영하는 미사경정공원의 주차·자전거·그늘막 이용 규정을 FAQ 데이터(CSV) 기반으로 안내합니다.',
+          tips: [
+            '지하철 5호선 미사역 8번 출구 연계 버스 이용 시 주차 대기 해소',
+            '그늘막 텐트는 지정 허용 구역 내 설치 필수 (취사·화기 전면 금지)',
+            '향후 미사경정공원 입출차 API 추가 개방 시 혼잡 예측 엔진 즉시 확장 예정'
+          ]
+        }
+      };
+
+      const g = guides[pId];
+      const topFaqs = getRecommendedFaqs().slice(0, 2);
+
+      // 4대 목적 선택 카드 그리드
+      const purposeButtons = Object.values(PURPOSES).map(p => {
+        const active = p.id === pId;
+        return `
+          <button onclick="selectPurpose('${p.id}')" class="text-left p-3 rounded-2xl border transition-all cursor-pointer ${
+            active
+              ? 'bg-brand-900 text-white border-brand-900 shadow-md ring-2 ring-blue-300'
+              : 'bg-white text-slate-800 border-slate-200 hover:border-blue-300'
+          }">
+            <div class="flex items-center justify-between">
+              <span class="text-xl">${p.icon}</span>
+              ${active ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500 text-white">선택됨</span>' : ''}
+            </div>
+            <div class="text-[13px] font-extrabold mt-2">${p.name}</div>
+            <div class="text-[10.5px] mt-0.5 ${active ? 'text-blue-200' : 'text-slate-500'} truncate">${p.shortDesc}</div>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <section class="space-y-4 animate-fade-up">
+          <div>
+            <h2 class="text-[14px] font-extrabold text-brand-900 mb-1">방문 목적을 선택하세요</h2>
+            <p class="text-[11.5px] text-slate-500 mb-3">목적과 당일 혼잡 등급(${getLevelMeta(day.level).label})에 맞춰 도착 시각·공지·FAQ가 즉시 재구성됩니다.</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${purposeButtons}
+            </div>
+          </div>
+
+          <!-- 맞춤형 권장 도착 시각 & 핵심 주의 공지 카드 -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm space-y-3.5">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">${PURPOSES[pId].icon}</span>
+                <div>
+                  <div class="text-[10.5px] font-bold text-slate-400">맞춤형 의사결정 요약 (${day.label})</div>
+                  <div class="text-[14px] font-extrabold text-brand-900">${PURPOSES[pId].name} 가이드</div>
+                </div>
+              </div>
+              ${renderLevelBadge(day.level, 'sm')}
+            </div>
+
+            <!-- 권장 도착 시각 하이라이트 -->
+            <div class="p-3 rounded-2xl ${isBusy ? 'bg-amber-50 border border-amber-300' : 'bg-emerald-50 border border-emerald-200'}">
+              <div class="text-[10.5px] font-bold ${isBusy ? 'text-amber-800' : 'text-emerald-700'}">⏱️ 권장 도착 · 이용 시각</div>
+              <div class="text-[14px] font-extrabold mt-0.5 ${isBusy ? 'text-amber-950' : 'text-emerald-950'}">${g.arriveTime}</div>
+            </div>
+
+            <!-- 핵심 주의 공지 -->
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-1.5">
+              <div class="text-[12.5px] font-extrabold text-slate-900">${g.noticeTitle}</div>
+              <p class="text-[12px] text-slate-600 leading-relaxed">${g.noticeBody}</p>
+            </div>
+
+            <!-- 목적별 이동 팁 -->
+            <div class="space-y-2">
+              <div class="text-[12px] font-extrabold text-brand-900 flex items-center justify-between">
+                <span>🧭 추천 이동 · 이용 팁</span>
+                <button onclick="switchTab('timeline')" class="text-[11px] font-bold text-blue-600 hover:underline">지하철·지도 보기 →</button>
+              </div>
+              <ul class="space-y-1.5">
+                ${g.tips.map(t => `
+                  <li class="flex items-start gap-2 text-[12px] text-slate-700 bg-white px-3 py-2 rounded-xl border border-slate-200/70">
+                    <span class="text-blue-600 font-bold mt-0.5">•</span>
+                    <span>${t}</span>
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+          </div>
+
+          <!-- 목적 연동 맞춤 FAQ 미리보기 -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[13px] font-extrabold text-brand-900">💡 ${PURPOSES[pId].name} 맞춤 FAQ 미리보기</h3>
+              <button onclick="switchTab('faq')" class="text-[11px] font-bold text-blue-600 hover:underline">전체 TOP 3 보기 →</button>
+            </div>
+            ${topFaqs.map(item => `
+              <div onclick="STATE.openFaqIds.add('${item.faq.id}'); switchTab('faq');" class="cursor-pointer p-3 rounded-2xl bg-slate-50 hover:bg-blue-50/50 border border-slate-200/80 transition">
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="px-1.5 py-0.5 rounded bg-brand-900 text-white text-[10px] font-bold">${item.score}점 추천</span>
+                  <span class="text-[10.5px] font-semibold text-blue-700">${item.reason}</span>
+                </div>
+                <div class="text-[12.5px] font-bold text-slate-800">Q. ${item.faq.q}</div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // [화면 3] 시간대별 혼잡 타임라인 & 이동 가이드
+    // -------------------------------------------------------------------------
+    function renderTimelineScreen() {
+      const sc = getScenario();
+      const day = getCurrentDay();
+      const selectedSlot = day.hourly.find(x => x.h === STATE.selectedHour) || day.hourly[8];
+      const slotMeta = getLevelMeta(selectedSlot.l);
+
+      // 혼잡 회피 추천 시간대 계산 (혼잡 1~2단계 구간 탐색)
+      const avoidBadgeText = day.level >= 3
+        ? '06:00~09:00 조기 도착 또는 대중교통 이용 강력 권장'
+        : '07:00~11:00 · 16:00~20:00 전 구간 여유 방문 추천';
+
+      // 06시~22시 17개 인터랙티브 막대그래프 생성
+      const barsHtml = day.hourly.map(slot => {
+        const sm = getLevelMeta(slot.l);
+        const isSel = slot.h === STATE.selectedHour;
+        const heightPct = Math.max(16, Math.min(100, slot.v));
+        return `
+          <button
+            onclick="selectHour(${slot.h})"
+            class="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer focus:outline-none"
+            aria-label="${slot.h}시 ${sm.label} ${slot.v}%"
+          >
+            <div class="w-full flex items-end justify-center h-[132px] px-[1.5px]">
+              <div
+                style="height: ${heightPct}%"
+                class="w-full rounded-t-md transition-all duration-300 ${sm.barClass} ${
+                  isSel ? 'ring-2 ring-offset-1 ring-slate-900 brightness-105 scale-x-110' : 'opacity-80 group-hover:opacity-100'
+                }"
+              ></div>
+            </div>
+            <span class="mt-1.5 text-[9.5px] ${isSel ? 'font-extrabold text-brand-900 bg-slate-200 px-1 rounded' : 'font-medium text-slate-500'}">
+              ${slot.h % 2 === 0 || isSel ? slot.h : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      // 서울시 지하철 실시간 도착정보 카드 생성
+      const subwayHtml = sc.subwayArrivals.map(st => `
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[13px] font-extrabold text-brand-900">${st.station}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200">${st.lines}</span>
+            </div>
+            <span class="text-[10.5px] text-slate-500 font-medium truncate">${st.exit}</span>
+          </div>
+          <div class="space-y-1">
+            ${st.trains.map(tr => `
+              <div class="flex items-center justify-between text-[11.5px] bg-white px-2.5 py-1.5 rounded-xl border border-slate-200/70">
+                <span class="font-semibold text-slate-700">${tr.dir}</span>
+                <span class="font-extrabold ${tr.msg.includes('혼잡') ? 'text-rose-600' : 'text-blue-700'}">${tr.msg}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <section class="space-y-4 animate-fade-up">
+          <!-- 1) 혼잡 회피 추천 도착 시간 배지 -->
+          <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl p-3.5 shadow-sm flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div>
+              <div class="text-[10.5px] font-bold text-emerald-100">혼잡 회피 추천 도착 시간 (${day.label})</div>
+              <div class="text-[12.5px] font-extrabold mt-0.5">${avoidBadgeText}</div>
+            </div>
+          </div>
+
+          <!-- 2) 06시~22시 시간대별 혼잡 타임라인 인터랙티브 그래프 -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-[13.5px] font-extrabold text-brand-900">06시~22시 시간대별 혼잡 예측</h2>
+                <p class="text-[11px] text-slate-500">막대를 탭하면 시간대별 상세 영향 요인을 확인합니다.</p>
+              </div>
+              <span class="text-[10.5px] font-bold px-2 py-1 rounded-lg bg-slate-100 text-slate-700">${day.label}</span>
+            </div>
+
+            <!-- 범례 (색상 + 패턴/아이콘) -->
+            <div class="flex items-center justify-between text-[10px] font-bold text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200/70">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>여유</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-blue-500 inline-block"></span>보통</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500 bar-pattern-3 inline-block"></span>혼잡(빗금)</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-600 bar-pattern-4 inline-block"></span>매우혼잡(굵은빗금)</span>
+            </div>
+
+            <!-- 인터랙티브 바 차트 -->
+            <div class="pt-2 pb-1 px-1 flex items-end gap-[2px] h-[165px] border-b border-slate-200">
+              ${barsHtml}
+            </div>
+
+            <!-- 선택 시간대 상세 분석 패널 -->
+            <div class="p-3.5 rounded-2xl border ${slotMeta.bg} ${slotMeta.border} space-y-1.5 transition-all">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-[15px] font-extrabold text-slate-900">${String(selectedSlot.h).padStart(2, '0')}:00 ~ ${String(selectedSlot.h + 1).padStart(2, '0')}:00</span>
+                  ${renderLevelBadge(selectedSlot.l, 'sm')}
+                </div>
+                <span class="text-[13px] font-extrabold ${slotMeta.text}">혼잡지수 ${selectedSlot.v}</span>
+              </div>
+              <p class="text-[12px] font-semibold text-slate-800">${selectedSlot.note}</p>
+              <div class="text-[11px] text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5 pt-1 border-t border-black/5">
+                <span>• 기상 반영: ${day.weather.sky} (β=${day.formula.beta.val})</span>
+                <span>• 행사 반영: ${day.formula.alpha.label} (α=${day.formula.alpha.val})</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3) 실시간 지도 앱 딥링크 3종 (이중 확인 안전망) -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm space-y-2.5">
+            <div>
+              <h3 class="text-[13px] font-extrabold text-brand-900">🗺️ 출발 직전 실시간 도로 정체 이중 확인</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">사전 예측과 실시간 내비게이션을 함께 확인해 주차 대기를 줄이세요.</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="openMapDeepLink('naver')" class="py-2.5 px-2 rounded-2xl bg-[#03C75A] hover:brightness-95 active:scale-95 text-white font-extrabold text-[12px] shadow-sm transition flex flex-col items-center gap-1 cursor-pointer">
+                <span class="text-[14px] leading-none">N</span>
+                <span>네이버 지도</span>
+              </button>
+              <button onclick="openMapDeepLink('kakao')" class="py-2.5 px-2 rounded-2xl bg-[#FEE500] hover:brightness-95 active:scale-95 text-[#191919] font-extrabold text-[12px] shadow-sm transition flex flex-col items-center gap-1 cursor-pointer">
+                <span class="text-[14px] leading-none">📍</span>
+                <span>카카오맵</span>
+              </button>
+              <button onclick="openMapDeepLink('tmap')" class="py-2.5 px-2 rounded-2xl bg-[#1D4ED8] hover:brightness-95 active:scale-95 text-white font-extrabold text-[12px] shadow-sm transition flex flex-col items-center gap-1 cursor-pointer">
+                <span class="text-[14px] leading-none">T</span>
+                <span>티맵(TMAP)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4) 서울시 지하철 5·8·9호선 실시간 도착정보 + Cloudflare 60초 엣지 캐싱 배지 -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-[13.5px] font-extrabold text-brand-900">🚇 5·8·9호선 인접역 실시간 도착정보</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">고혼잡 시 차량 대신 지하철 전환 이동을 지원합니다.</p>
+              </div>
+              <button onclick="forceEdgeRefresh()" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-[11px] font-bold text-slate-700 border border-slate-200 flex items-center gap-1 cursor-pointer">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>새로고침</span>
+              </button>
+            </div>
+
+            <!-- Cloudflare Functions 보안 프록시 & 60초 엣지 캐싱 상태 배지 -->
+            <div class="p-2.5 rounded-2xl bg-indigo-50/80 border border-indigo-200 space-y-1.5">
+              <div class="flex items-center gap-1.5 text-[10.5px] font-extrabold text-indigo-900">
+                <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>Cloudflare Functions 프록시 · API키 서버 은닉 · 60초 엣지 캐싱 적용</span>
+              </div>
+              <div class="flex items-center justify-between text-[10.5px] text-indigo-800/90">
+                <span>남은 엣지 캐시 TTL: <strong id="edge-ttl-display" class="font-mono text-indigo-950">${STATE.edgeCacheSec}초</strong></span>
+                <span>누적 캐시 방어: <strong id="edge-hits-display">${STATE.edgeCacheHits.toLocaleString()} HIT</strong></span>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              ${subwayHtml}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // [화면 4] 통합 행사·생활체육 공지 캘린더 (부정어 예외 필터 시연 포함)
+    // -------------------------------------------------------------------------
+    function renderCalendarScreen() {
+      const sc = getScenario();
+      const day = getCurrentDay();
+      const filteredEvents = sc.events.filter(ev => STATE.calendarFilter === 'all' || ev.type === STATE.calendarFilter);
+
+      const filterBtns = [
+        { id: 'all', label: `전체 (${sc.events.length})` },
+        { id: 'concert', label: `공연정보 (${sc.events.filter(e => e.type === 'concert').length})` },
+        { id: 'rental', label: `대관정보 (${sc.events.filter(e => e.type === 'rental').length})` }
+      ].map(f => `
+        <button onclick="setCalendarFilter('${f.id}')" class="px-3 py-1.5 rounded-xl text-[11.5px] font-bold transition cursor-pointer ${
+          STATE.calendarFilter === f.id
+            ? 'bg-brand-900 text-white shadow-sm'
+            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+        }">${f.label}</button>
+      `).join('');
+
+      const eventsHtml = filteredEvents.length > 0 ? filteredEvents.map(ev => `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${ev.type === 'concert' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'}">${ev.typeLabel}</span>
+              ${renderVenueGradeBadge(ev.grade, ev.gradeLabel)}
+            </div>
+            <span class="text-[11px] font-semibold text-slate-500">${ev.dateRange}</span>
+          </div>
+          <div class="text-[13px] font-extrabold text-slate-900 leading-snug">${ev.title}</div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-slate-200/70 text-[11.5px]">
+            <span class="text-slate-600 font-semibold">📍 ${ev.venue}</span>
+            <button onclick="openOfficialLinkModal('${ev.title.replace(/'/g, "\\'")}', '${ev.venue}', '${ev.url}', '${ev.gradeLabel}')" class="text-blue-600 font-bold hover:underline cursor-pointer">공식 상세 보기 ↗</button>
+          </div>
+        </div>
+      `).join('') : `<div class="text-center py-6 text-[12px] text-slate-400">해당 조건의 일정이 없습니다.</div>`;
+
+      const noticesHtml = sc.sportsNotices.map(n => `
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-lg border text-[10.5px] font-extrabold ${n.tagClass}">[${n.tag}]</span>
+              <span class="text-[11px] font-bold text-slate-600">${n.facility}</span>
+            </div>
+            <span class="text-[10.5px] text-slate-400">${n.date}</span>
+          </div>
+          <!-- 원문 왜곡 금지: 공지 원문 제목 그대로 노출 -->
+          <div class="text-[12.5px] font-bold text-slate-900 leading-snug">${n.rawTitle}</div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[11px]">
+            <span class="text-slate-400">감지 키워드: <strong class="text-slate-600">${n.matchedKeyword}</strong></span>
+            <button onclick="openOfficialLinkModal('${n.rawTitle.replace(/'/g, "\\'")}', '${n.facility}', '${n.url}', '[${n.tag}] 원문')" class="text-blue-600 font-extrabold hover:underline cursor-pointer">공지 원문 바로가기 ↗</button>
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <section class="space-y-4 animate-fade-up">
+          <!-- 1) 공연정보 + 대관정보 통합 캘린더 -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-[14px] font-extrabold text-brand-900">📅 통합 공연 · 대관 일정</h2>
+                <p class="text-[11px] text-slate-500 mt-0.5">공연장소·시설명 기준 3단계 규모 등급을 자동 매핑합니다.</p>
+              </div>
+              ${day.collision.active ? `<span class="px-2 py-1 rounded-xl bg-rose-100 text-rose-800 border border-rose-300 text-[10.5px] font-extrabold shrink-0">⚠️ ${sc.events.length}건 중첩</span>` : ''}
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              ${filterBtns}
+            </div>
+
+            <div class="space-y-2.5">
+              ${eventsHtml}
+            </div>
+          </div>
+
+          <!-- 2) 올림픽수영장·스포츠센터 안심 알리미 -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-[14px] font-extrabold text-brand-900">🏊 생활체육 안심 알리미</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">AI 임의 요약 없이 <strong>공지 원문 제목 + 공식 링크</strong>를 보존합니다.</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold shrink-0">원문 보존</span>
+            </div>
+
+            <div class="space-y-2.5">
+              ${noticesHtml}
+            </div>
+          </div>
+
+          <!-- 3) 부정어 예외 필터(Negative-Word Exclusion) 검증 시연 카드 -->
+          <div class="bg-gradient-to-br from-slate-900 to-brand-900 text-white rounded-3xl p-4 shadow-md space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 text-[13px]">🛡️</span>
+                <div>
+                  <div class="text-[10.5px] font-bold text-emerald-300">비정형 텍스트 오탐 차단 검증</div>
+                  <h4 class="text-[13px] font-extrabold">부정어 예외 필터 작동 시연</h4>
+                </div>
+              </div>
+              <button onclick="toggleNegFilterDetail()" class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold transition cursor-pointer">
+                ${STATE.showNegFilterDetail ? '접기 ▲' : '검증 보기 ▼'}
+              </button>
+            </div>
+
+            ${STATE.showNegFilterDetail ? `
+              <div class="space-y-2.5 text-[11.5px] pt-1 border-t border-white/15">
+                <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
+                  <div class="text-[10px] text-blue-200 font-bold mb-1">① 수집된 공지 원문 (${NEGATIVE_FILTER_DEMO.facility})</div>
+                  <div class="font-bold text-white leading-snug">"${NEGATIVE_FILTER_DEMO.rawTitle}"</div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="p-2.5 rounded-2xl bg-rose-500/15 border border-rose-400/30">
+                    <div class="text-[10px] text-rose-200 font-bold">단순 매칭 시 오탐 위험</div>
+                    <div class="mt-1 font-bold text-rose-100 line-through">'${NEGATIVE_FILTER_DEMO.rawDetectedKeyword}' 포함 → [긴급/휴관]</div>
+                  </div>
+                  <div class="p-2.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/40">
+                    <div class="text-[10px] text-emerald-200 font-bold">부정어 예외 필터 작동</div>
+                    <div class="mt-1 font-extrabold text-emerald-100">✅ 오탐 차단 완료</div>
+                  </div>
+                </div>
+
+                <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-[11px] text-slate-200">
+                    예외 구문 탐지:
+                    ${NEGATIVE_FILTER_DEMO.negationMatched.map(w => `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 font-bold mx-0.5">'${w}'</span>`).join('')}
+                  </div>
+                  <span class="px-2 py-0.5 rounded-lg bg-slate-700 text-white text-[10.5px] font-bold">최종 분류: ${NEGATIVE_FILTER_DEMO.finalTag}</span>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </section>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // [화면 5] 스마트 FAQ & 이용 규정 헬프 (자동 점수화 TOP 3 + 전체 실시간 검색)
+    // -------------------------------------------------------------------------
+    function getRecommendedFaqs() {
+      const day = getCurrentDay();
+      const isHighCongestion = day.level >= 3;
+      const pId = STATE.selectedPurpose;
+
+      return FAQ_DATABASE.map(faq => {
+        let score = 0;
+        const reasons = [];
+
+        if (faq.purposeTags.includes(pId)) {
+          score += 3;
+          reasons.push(`${PURPOSES[pId].name} 일치 +3`);
+        }
+        if (isHighCongestion && faq.highCongestionBoost) {
+          score += 2;
+          reasons.push(`고혼잡(${getLevelMeta(day.level).label}) +2`);
+        } else if (!isHighCongestion && !faq.highCongestionBoost && faq.purposeTags.includes(pId)) {
+          score += 1;
+          reasons.push('평일 기본 이용 +1');
+        }
+
+        return {
+          faq,
+          score,
+          reason: reasons.length > 0 ? reasons.join(' · ') : '일반 안내'
+        };
+      }).sort((a, b) => b.score - a.score);
+    }
+
+    function renderFaqAccordionCard(item, isTop = false) {
+      const isOpen = STATE.openFaqIds.has(item.faq.id);
+      return `
+        <div class="rounded-2xl border transition-all overflow-hidden ${
+          isTop ? 'bg-blue-50/40 border-blue-200/90' : 'bg-white border-slate-200/90'
+        }">
+          <button onclick="toggleFaqItem('${item.faq.id}')" class="w-full text-left p-3.5 flex items-start justify-between gap-2.5 cursor-pointer">
+            <div class="space-y-1 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${isTop ? `<span class="px-2 py-0.5 rounded-md bg-brand-900 text-white text-[10px] font-extrabold">총 ${item.score}점</span>` : ''}
+                <span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">${item.faq.category}</span>
+                ${isTop ? `<span class="text-[10.5px] font-bold text-blue-700">${item.reason}</span>` : ''}
+              </div>
+              <div class="text-[12.5px] font-extrabold text-slate-900 leading-snug">Q. ${item.faq.q}</div>
+            </div>
+            <svg class="w-4 h-4 text-slate-400 shrink-0 mt-1 transition-transform ${isOpen ? 'rotate-180 text-brand-900' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          ${isOpen ? `
+            <div class="px-3.5 pb-3.5 pt-1 text-[12px] text-slate-700 leading-relaxed border-t border-slate-200/60 bg-white">
+              <span class="font-extrabold text-blue-700 mr-1">A.</span>${item.faq.a}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderFaqListOnly() {
+      const container = document.getElementById('faq-all-list');
+      if (!container) return;
+
+      const keyword = STATE.faqSearch.trim().toLowerCase();
+      const filtered = FAQ_DATABASE.filter(faq => {
+        const matchCat = STATE.faqCategory === '전체' || faq.category === STATE.faqCategory;
+        const matchKw = !keyword || faq.q.toLowerCase().includes(keyword) || faq.a.toLowerCase().includes(keyword) || faq.placeTag.toLowerCase().includes(keyword);
+        return matchCat && matchKw;
+      });
+
+      const countEl = document.getElementById('faq-count-label');
+      if (countEl) countEl.innerText = `총 ${filtered.length}건`;
+
+      container.innerHTML = filtered.length > 0
+        ? filtered.map(faq => renderFaqAccordionCard({ faq, score: 0, reason: '' }, false)).join('')
+        : `<div class="text-center py-8 bg-white rounded-2xl border border-slate-200 text-[12px] text-slate-400">검색어와 일치하는 FAQ가 없습니다.</div>`;
+    }
+
+    function renderFaqScreen() {
+      const day = getCurrentDay();
+      const purpose = PURPOSES[STATE.selectedPurpose];
+      const top3 = getRecommendedFaqs().slice(0, 3);
+      const categories = ['전체', '올림픽공원 주차', '대형행사 통제', '수영장·스포츠', '미사경정공원'];
+
+      return `
+        <section class="space-y-4 animate-fade-up">
+          <!-- CSV 수정일자 주간 자동 감지 연동 상태 배지 -->
+          <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <div class="text-[11px] text-emerald-900 leading-snug">
+              <div class="font-extrabold">자주 묻는 질문(CSV) 수정일자 주간 자동 감지 연동 중 · 무코드 파일 교체 반영</div>
+              <div class="text-emerald-700 mt-0.5">유료 LLM API 없이 클라이언트 점수화·태그 매칭(Zero-Cost)으로 즉시 추천합니다.</div>
+            </div>
+          </div>
+
+          <!-- 1) 맞춤형 추천 FAQ TOP 3 -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="text-[14px] font-extrabold text-brand-900">⭐ 상황 맞춤형 추천 FAQ TOP 3</h2>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  현재 <strong>${purpose.icon} ${purpose.name}(+3)</strong> · <strong>${getLevelMeta(day.level).label}(${day.level >= 3 ? '+2' : '기본'})</strong> 기준 자동 선정
+                </p>
+              </div>
+              <button onclick="switchTab('purpose')" class="text-[10.5px] font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-lg border border-blue-200 shrink-0 cursor-pointer">목적 변경</button>
+            </div>
+
+            <div class="space-y-2">
+              ${top3.map(item => renderFaqAccordionCard(item, true)).join('')}
+            </div>
+          </div>
+
+          <!-- 2) 전체 FAQ 실시간 검색 & 카테고리 필터 -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between px-0.5">
+              <h3 class="text-[13.5px] font-extrabold text-brand-900">🔍 전체 FAQ 키워드 검색</h3>
+              <span id="faq-count-label" class="text-[11px] font-bold text-slate-500">총 ${FAQ_DATABASE.length}건</span>
+            </div>
+
+            <div class="relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input
+                type="text"
+                value="${STATE.faqSearch}"
+                oninput="updateFaqSearch(this.value)"
+                placeholder="예: 감면, 회차, 통제, 수영장, 미사경정공원, 자전거..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-slate-300 text-[12.5px] font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+              />
+            </div>
+
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${categories.map(cat => `
+                <button onclick="setFaqCategory('${cat}')" class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer ${
+                  STATE.faqCategory === cat
+                    ? 'bg-brand-900 text-white shadow-sm'
+                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                }">${cat}</button>
+              `).join('')}
+            </div>
+
+            <div id="faq-all-list" class="space-y-2"></div>
+          </div>
+        </section>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 10. 상단 바 / 하단 탭 / 전체 화면 통합 렌더링
+     * =========================================================================
+     */
+    function updateHeaderAndNav() {
+      const sc = getScenario();
+      const purpose = PURPOSES[STATE.selectedPurpose];
+
+      // 헤더 목적 칩 업데이트
+      document.getElementById('header-purpose-icon').innerText = purpose.icon;
+      document.getElementById('header-purpose-label').innerText = purpose.name;
+
+      // 시뮬레이션 토글 버튼 스타일 업데이트
+      const btnRt = document.getElementById('btn-mode-realtime');
+      const btnSim = document.getElementById('btn-mode-simulation');
+
+      if (STATE.mode === 'realtime') {
+        btnRt.className = 'py-2 px-2 rounded-xl text-[11px] font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-300';
+        btnSim.className = 'py-2 px-2 rounded-xl text-[11px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-500 hover:text-slate-700';
+      } else {
+        btnRt.className = 'py-2 px-2 rounded-xl text-[11px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-500 hover:text-slate-700';
+        btnSim.className = 'py-2 px-2 rounded-xl text-[11px] font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-rose-600 text-white shadow-sm ring-1 ring-rose-700';
+      }
+
+      // 모드 상태 미니 스트립 업데이트
+      const strip = document.getElementById('mode-status-strip');
+      strip.className = `mt-1.5 px-2.5 py-1 rounded-xl text-[10.5px] font-bold flex items-center justify-between gap-2 ${sc.stripClass}`;
+      strip.innerHTML = `
+        <span class="truncate">${sc.stripText}</span>
+        <span class="shrink-0 font-extrabold">${STATE.mode === 'simulation' ? 'DEMO ON' : 'LIVE'}</span>
+      `;
+
+      // 캘린더 탭 경보 빨간 점 표시 (시뮬레이션 시 다중행사 알림)
+      const calDot = document.getElementById('nav-calendar-dot');
+      if (getCurrentDay().collision.active) {
+        calDot.classList.remove('hidden');
+      } else {
+        calDot.classList.add('hidden');
+      }
+
+      // 하단 5개 탭 활성 스타일 업데이트
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isAct = btn.getAttribute('data-tab') === STATE.activeTab;
+        if (isAct) {
+          btn.classList.add('text-brand-900', 'bg-blue-50/90');
+          btn.classList.remove('text-slate-400', 'hover:text-slate-600');
+        } else {
+          btn.classList.remove('text-brand-900', 'bg-blue-50/90');
+          btn.classList.add('text-slate-400', 'hover:text-slate-600');
+        }
+      });
+    }
+
+    function updateCacheTimerDOM() {
+      const ttlEl = document.getElementById('edge-ttl-display');
+      const hitsEl = document.getElementById('edge-hits-display');
+      if (ttlEl) ttlEl.innerText = `${STATE.edgeCacheSec}초`;
+      if (hitsEl) hitsEl.innerText = `${STATE.edgeCacheHits.toLocaleString()} HIT`;
+    }
+
+    function renderApp() {
+      try {
+        updateHeaderAndNav();
+        const container = document.getElementById('screen-container');
+
+        switch (STATE.activeTab) {
+          case 'home':
+            container.innerHTML = renderHomeScreen();
+            break;
+          case 'purpose':
+            container.innerHTML = renderPurposeScreen();
+            break;
+          case 'timeline':
+            container.innerHTML = renderTimelineScreen();
+            break;
+          case 'calendar':
+            container.innerHTML = renderCalendarScreen();
+            break;
+          case 'faq':
+            container.innerHTML = renderFaqScreen();
+            renderFaqListOnly();
+            break;
+          default:
+            container.innerHTML = renderHomeScreen();
+        }
+      } catch (err) {
+        console.error('Render error:', err);
+        showToast('화면 렌더링 중 일시적인 오류가 발생했습니다.', 'alert');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 11. 초기화 및 Cloudflare 60초 엣지 캐시 실시간 카운트다운 타이머
+     * =========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+
+      // 60초 엣지 캐시 카운트다운 시뮬레이터
+      setInterval(() => {
+        if (STATE.edgeCacheSec > 1) {
+          STATE.edgeCacheSec -= 1;
+        } else {
+          STATE.edgeCacheSec = 60;
+          STATE.edgeCacheHits += Math.floor(Math.random() * 5) + 1;
+        }
+        updateCacheTimerDOM();
+      }, 1000);
+
+      // 모달 배경 클릭 시 닫기
+      document.getElementById('modal-overlay').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-overlay') closeModal();
+      });
+    });
+  </script>
+</body>
+</html>
