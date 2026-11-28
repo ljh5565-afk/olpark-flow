@@ -130,7 +130,7 @@
             class="py-2 px-2 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-            <span class="truncate">실시간 모드 (평일·여유)</span>
+            <span class="truncate">실시간 모드 (비수기·여유)</span>
           </button>
           <button
             id="btn-mode-simulation"
@@ -174,11 +174,12 @@
               GitHub Actions + Cloudflare Pages 무중단 Zero-Cost(0원) 아키텍처
             </span>
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-semibold">
-              최종 API 동기화: 2026-11-28 06:00 KST
+              데모 시나리오 데이터 (실제 공공데이터 API 스키마 기반)
             </span>
           </div>
 
           <div class="text-[10.5px] text-slate-500 leading-relaxed space-y-1">
+            <p><strong class="text-slate-700">운영 시 갱슱 구조:</strong> GitHub Actions가 일 2회(06:00 / 14:00 KST) 기관 오픈API를 수집해 정적 JSON을 생성·배포합니다. 화면의 일정·혐잡도는 위 구조를 본뜬 데모 시나리오 값입니다.</p>
             <p><strong class="text-slate-700">한국체육산업개발(주) 개방 5종:</strong> 올림픽공원 차량입출차·공연·날씨 연계, 공연정보, 대관정보, 올림픽수영장/스포츠센터 정보, 자주 묻는 질문(CSV)</p>
             <p><strong class="text-slate-700">타 기관 연계 2종:</strong> 기상청 단기예보((구)_동네예보), 서울특별시 지하철 실시간 도착정보</p>
           </div>
@@ -365,7 +366,7 @@
       realtime: {
         modeName: '실시간 공공데이터 모드 (평일·여유)',
         stripClass: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
-        stripText: '실시간 API 배치 연동 중 · 평일 비수기 정상 흐름',
+        stripText: '데모 시나리오 데이터 · 비수기 정상 흐름 (실제 API 스키마 기반)',
         defaultDayIdx: 0,
         defaultHour: 14,
         days: [
@@ -508,7 +509,7 @@
             venue: 'K-아트홀',
             grade: 3,
             gradeLabel: '3등급 소형·전시',
-            dateRange: '2026.11.26 (목) 19:30',
+            dateRange: '{D0} 19:30',
             url: 'https://www.ksponco.or.kr/olympicpark',
             station: '올림픽공원역 3번 출구'
           },
@@ -520,7 +521,7 @@
             venue: '소마미술관 세미나실',
             grade: 3,
             gradeLabel: '3등급 소형·전시',
-            dateRange: '2026.11.26 (목) 14:00 ~ 17:00',
+            dateRange: '{D0} 14:00 ~ 17:00',
             url: 'https://www.ksponco.or.kr/olympicpark',
             station: '몽촌토성역 1번 출구'
           }
@@ -531,8 +532,8 @@
             facility: '올림픽수영장',
             tag: '운영/강습',
             tagClass: 'bg-blue-50 text-blue-800 border-blue-200',
-            rawTitle: '[올림픽수영장] 2026년 12월 신규 회원 온라인 추첨 접수 일정 안내',
-            date: '2026.11.24',
+            rawTitle: '[올림픽수영장] {NEXTMON}월 신규 회원 온라인 추첨 접수 일정 안내',
+            date: '{D0-2}',
             url: 'https://www.ksponco.or.kr/olympicpark',
             matchedKeyword: '접수, 추첨'
           },
@@ -542,7 +543,7 @@
             tag: '운영/강습',
             tagClass: 'bg-blue-50 text-blue-800 border-blue-200',
             rawTitle: '[스포츠센터] 동절기 헬스장·일일입장 운영시간 변경 안내',
-            date: '2026.11.22',
+            date: '{D0-4}',
             url: 'https://www.ksponco.or.kr/olympicpark',
             matchedKeyword: '시간변경, 일일입장'
           }
@@ -565,7 +566,7 @@
       simulation: {
         modeName: '시뮬레이션 모드 (주말 다중공연 KSPO DOME+핸드볼 + 우천)',
         stripClass: 'bg-rose-50 text-rose-900 border border-rose-300',
-        stripText: '시뮬레이션 검증 중 · 1등급+2등급+대관 3건 중첩 & 우천 경보',
+        stripText: '시뮬레이션(데모) 시나리오 · 1등급+2등급+대관 3건 중첩 & 우천 경보',
         defaultDayIdx: 2,
         defaultHour: 16,
         days: [
@@ -688,7 +689,7 @@
             venue: 'KSPO DOME (올림픽체조경기장)',
             grade: 1,
             gradeLabel: '1등급 대형 아레나',
-            dateRange: '2026.11.28 (토) 17:00',
+            dateRange: '{D2} 17:00',
             url: 'https://www.ksponco.or.kr/olympicpark',
             station: '올림픽공원역 3번 출구 (도보 8분)'
           },
@@ -700,7 +701,7 @@
             venue: 'SK올림픽핸드볼경기장',
             grade: 2,
             gradeLabel: '2등급 중형 홀',
-            dateRange: '2026.11.28 (토) 15:00 / 19:00',
+            dateRange: '{D2} 15:00 / 19:00',
             url: 'https://www.ksponco.or.kr/olympicpark',
             station: '올림픽공원역 3번 출구 (도보 10분)'
           },
@@ -712,7 +713,7 @@
             venue: '올림픽홀',
             grade: 2,
             gradeLabel: '2등급 중형 홀',
-            dateRange: '2026.11.28 (토) 13:00 ~ 18:00',
+            dateRange: '{D2} 13:00 ~ 18:00',
             url: 'https://www.ksponco.or.kr/olympicpark',
             station: '올림픽공원역 3번 출구 (도보 9분)'
           }
@@ -723,8 +724,8 @@
             facility: '올림픽수영장',
             tag: '주차/교통',
             tagClass: 'bg-amber-50 text-amber-900 border-amber-300',
-            rawTitle: '[올림픽수영장] 11.28(토) 대형공연 중복에 따른 주차장 혼잡 및 차량 출입제한 안내',
-            date: '2026.11.26',
+            rawTitle: '[올림픽수영장] {D2S} 대형공연 중복에 따른 주차장 혼잡 및 차량 출입제한 안내',
+            date: '{D2-2}',
             url: 'https://www.ksponco.or.kr/olympicpark',
             matchedKeyword: '주차, 혼잡, 출입제한'
           },
@@ -733,8 +734,8 @@
             facility: '올림픽공원 스포츠센터',
             tag: '긴급/휴관',
             tagClass: 'bg-rose-50 text-rose-900 border-rose-300',
-            rawTitle: '[스포츠센터] 11.29(일) 전기설비 법정 정기점검으로 인한 부분 휴관 및 단수 안내',
-            date: '2026.11.25',
+            rawTitle: '[스포츠센터] {D2N} 전기설비 법정 정기점검으로 인한 부분 휴관 및 단수 안내',
+            date: '{D2-3}',
             url: 'https://www.ksponco.or.kr/olympicpark',
             matchedKeyword: '점검, 휴관, 단수'
           },
@@ -744,7 +745,7 @@
             tag: '운영/강습',
             tagClass: 'bg-blue-50 text-blue-800 border-blue-200',
             rawTitle: '[올림픽수영장] 주말 자유수영 시간대 변경 및 대중교통 이용 협조 요청',
-            date: '2026.11.24',
+            date: '{D2-4}',
             url: 'https://www.ksponco.or.kr/olympicpark',
             matchedKeyword: '시간변경'
           }
@@ -767,13 +768,89 @@
 
     /**
      * =========================================================================
+     * 3-1. 표시 날짜·요일 동적 계산 (심사 시연일이 언제여도 과거 날짜가 노출되지 않도록)
+     *      · 1일차 = 오늘 / 2일차 = 내일 / 3일차 = 이번 주말(가까운 토요일, 오늘이 주말이면 오늘)
+     *      · 데이터 문자열의 날짜 토큰을 브라우저 실행 시점 기준으로 치환
+     *        {D0}·{D1}·{D2} = 오늘·내일·이번 주말 (YYYY.MM.DD (요일))
+     *        {D2S} = 이번 주말 짧은 표기(MM.DD(요일)), {D2N} = 이번 주말 다음날
+     *        {D0-2} = 오늘에서 2일 전 게시일, {MON}·{NEXTMON} = 현재·다음 월
+     * =========================================================================
+     */
+    const DATE_CTX = (function () {
+      const WD = ['일', '월', '화', '수', '목', '금', '토'];
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const atMidnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const addDays = (d, n) => { const x = atMidnight(d); x.setDate(x.getDate() + n); return x; };
+      const now = new Date();
+      const today = atMidnight(now);
+      const toSaturday = (6 - today.getDay() + 7) % 7;
+      const weekend = today.getDay() === 0 ? today : addDays(today, toSaturday);
+      const base = [today, addDays(today, 1), weekend];
+      const md = (d) => `${d.getMonth() + 1}.${pad2(d.getDate())}`;
+      const ymd = (d) => `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`;
+      const wd = (d) => WD[d.getDay()];
+      const typeOf = (d) => (d.getDay() === 0 ? '일요일' : d.getDay() === 6 ? '토요일' : d.getDay() === 5 ? '금요일' : '평일');
+
+      function token(key) {
+        if (key === 'MON') return String(today.getMonth() + 1);
+        if (key === 'NEXTMON') return String(((today.getMonth() + 1) % 12) + 1);
+        const m = /^D([012])(S|N)?([+-]\d+)?$/.exec(key);
+        if (!m) return null;
+        let d = base[Number(m[1])];
+        if (m[2] === 'N') d = addDays(d, 1);
+        if (m[3]) d = addDays(d, Number(m[3]));
+        return (m[2] === 'S' || m[2] === 'N') ? `${md(d)}(${wd(d)})` : `${ymd(d)} (${wd(d)})`;
+      }
+
+      return {
+        WD, today, tomorrow: base[1], weekend, md, ymd, wd, typeOf, base,
+        t: (key) => token(key),
+        fill: (str) => (typeof str === 'string'
+          ? str.replace(/\{([A-Z0-9+-]+)\}/g, (whole, key) => { const v = token(key); return v === null ? whole : v; })
+          : str)
+      };
+    })();
+
+    // 시나리오 데이터의 날짜·요일 표기를 실행 시점 기준으로 갱신 (초기화 시점에 호출)
+    function applyDynamicDates() {
+      const slotNames = ['오늘', '내일', '이번 주말'];
+      Object.values(SCENARIOS).forEach((sc) => {
+        sc.days.forEach((d, i) => {
+          const dt = DATE_CTX.base[i];
+          d.label = slotNames[i];
+          d.date = `${DATE_CTX.md(dt)} (${DATE_CTX.wd(dt)})`;
+          d.dayType = DATE_CTX.typeOf(dt);
+          if (d.formula && d.formula.B) {
+            const bTable = { '평일': ['평일 기본(B)', '1.00'], '금요일': ['금요일 기본(B)', '1.12'], '토요일': ['토요일 기본(B)', '1.38'], '일요일': ['일요일·공휴일 기본(B)', '1.38'] };
+            const bEntry = bTable[d.dayType] || bTable['평일'];
+            d.formula.B.label = bEntry[0];
+            d.formula.B.val = bEntry[1];
+          }
+          if (d.basisText) d.basisText = d.basisText.replace(/^[^+]+?(?=\s*\+)/, `${d.dayType}(${DATE_CTX.wd(dt)})`);
+        });
+        sc.events.forEach((ev) => { ev.dateRange = DATE_CTX.fill(ev.dateRange); });
+        sc.sportsNotices.forEach((n) => {
+          n.date = DATE_CTX.fill(n.date);
+          n.rawTitle = DATE_CTX.fill(n.rawTitle);
+        });
+      });
+      NEGATIVE_FILTER_DEMO.date = DATE_CTX.fill(NEGATIVE_FILTER_DEMO.date);
+      NEGATIVE_FILTER_DEMO.rawTitle = DATE_CTX.fill(NEGATIVE_FILTER_DEMO.rawTitle);
+      FAQ_DATABASE.forEach((f) => {
+        f.q = DATE_CTX.fill(f.q);
+        f.a = DATE_CTX.fill(f.a);
+      });
+    }
+
+    /**
+     * =========================================================================
      * 4. 부정어 예외 필터(Negative-Word Exclusion) 검증 시연용 샘플 공지
      * =========================================================================
      */
     const NEGATIVE_FILTER_DEMO = {
       facility: '올림픽수영장',
-      rawTitle: '[올림픽수영장] 11월 정상 운영 안내 (정기 휴관 없음 · 주말 정상 개장)',
-      date: '2026.11.20',
+      rawTitle: '[올림픽수영장] {MON}월 정상 운영 안내 (정기 휴관 없음 · 주말 정상 개장)',
+      date: '{D0-8}',
       url: 'https://www.ksponco.or.kr/olympicpark',
       rawDetectedKeyword: '휴관',
       negationMatched: ['휴관 없음', '정상 운영', '정상 개장'],
@@ -1098,7 +1175,7 @@
       if (mode === 'simulation') {
         showToast('🚨 시뮬레이션 모드: 주말 KSPO DOME+핸드볼+대관 중첩 & 우천 경보 반영', 'alert');
       } else {
-        showToast('✅ 실시간 공공데이터 모드: 평일 여유·정상 흐름으로 전환되었습니다.', 'success');
+        showToast('✅ 실시간 모드(데모 시나리오): 비수기 여유 흐름으로 전환되었습니다.', 'success');
       }
     }
 
@@ -1260,7 +1337,7 @@
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between gap-1">
                   <span class="text-[10px] font-extrabold uppercase tracking-wider ${day.collision.active ? 'text-rose-700' : 'text-emerald-700'}">
-                    다중행사 충돌 레이더 (${day.collision.count}건 감지)
+                    다중행사 충돌 레이더 (${day.collision.active ? `${day.collision.count}건 중첩 경보` : '정상 · 충돌 없음'})
                   </span>
                   <span class="text-[10.5px] font-bold ${day.collision.active ? 'text-rose-700' : 'text-emerald-700'}">상세 ›</span>
                 </div>
@@ -1275,7 +1352,7 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[11px] font-bold text-slate-500">${day.label} (${day.date}) 예측 등급</span>
+                  <span class="text-[11px] font-bold text-slate-500">${day.label} ${day.date} 예측 등급</span>
                   ${day.conservativeApplied ? `
                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold">
                       🛡️ 보수적 경보 원칙 적용
@@ -1397,8 +1474,8 @@
             ? '⚠️ 대형공연 중복에 따른 수영장 주차장 혼잡·출입제한 주의'
             : '✅ 수영장·스포츠센터 정기 휴관 없음 · 정상 운영',
           noticeBody: isBusy
-            ? '정기 회원 등록 차량도 토요일 11시 이후 대형공연 차량과 동2문 진입로가 겹쳐 극심한 정체가 예상됩니다. 11.29(일) 전기설비 점검 부분 휴관 원문 공지도 함께 확인하세요.'
-            : '평일 기준 주차장 점유율이 낮아 강습·자유수영 방문이 쾌적합니다. 12월 신규 회원 추첨 접수 공지를 캘린더 탭에서 확인하세요.',
+            ? `정기 회원 등록 차량도 토요일 11시 이후 대형공연 차량과 동2문 진입로가 겹쳐 극심한 정체가 예상됩니다. ${DATE_CTX.t('D2N')} 전기설비 점검 부분 휴관 원문 공지도 함께 확인하세요.`
+            : `평일 기준 주차장 점유율이 낮아 강습·자유수영 방문이 쾌적합니다. ${DATE_CTX.t('NEXTMON')}월 신규 회원 추첨 접수 공지를 캘린더 탭에서 확인하세요.`,
           tips: [
             isBusy ? '10시 이후 방문 시 자가용 대신 올림픽공원역 3번 출구 도보(7분) 추천' : '수영장 전용 구역 및 동2문 인근 주차장 이용 원활',
             '일일 자유수영은 수용 인원 마감 전 현장 키오스크 발권 필요',
@@ -1687,6 +1764,9 @@
               <div class="flex items-center justify-between text-[10.5px] text-indigo-800/90">
                 <span>남은 엣지 캐시 TTL: <strong id="edge-ttl-display" class="font-mono text-indigo-950">${STATE.edgeCacheSec}초</strong></span>
                 <span>누적 캐시 방어: <strong id="edge-hits-display">${STATE.edgeCacheHits.toLocaleString()} HIT</strong></span>
+              </div>
+              <div class="text-[10px] text-indigo-700/80 leading-snug pt-1 border-t border-indigo-200/70">
+                ※ 데모 화면: 도착정보는 시나리오 값이며, 실제 운영 시에는 위 Cloudflare 프록시(60초 엣지 캐시)를 경유해 서울시 API를 호출합니다.
               </div>
             </div>
 
@@ -2079,6 +2159,7 @@
      * =========================================================================
      */
     window.addEventListener('DOMContentLoaded', () => {
+      applyDynamicDates();
       renderApp();
 
       // 60초 엣지 캐시 카운트다운 시뮬레이터
